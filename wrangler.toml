@@ -9,6 +9,8 @@ upload_source_maps = true
 directory = "./dist"
 binding = "ASSETS"
 run_worker_first = ["/auth", "/callback"]
+# 找不到的路徑回 dist/404.html（狀態仍是 404），不要讓 Cloudflare 回預設空頁。
+not_found_handling = "404-page"
 
 # 非機密變數；OAuth 的 client secret 用 `wrangler secret put` 設定。
 [vars]

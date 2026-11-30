@@ -4,3 +4,6 @@ node_modules/
 .astro/
 public/admin/
 pnpm-lock.yaml
+public/assets/
+# 舊站抓下來的參考頁面，原樣保留
+/*.html

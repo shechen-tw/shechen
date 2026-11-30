@@ -3,7 +3,7 @@
 雪謙（台灣）官方網站原始碼。靜態網站，Astro 建置後由 Cloudflare Workers 提供，內容經 Decap CMS 管理，來源為 GitHub 儲存庫 `shechen-tw/shechen`。
 
 - 語系：繁體中文（zh-TW）單一語系
-- 目前為工程骨架，頁面與樣式尚未開發，首頁為佔位頁（已加 `noindex`）
+- 版面與內容已完成，正式站首頁不另加 `noindex`
 
 ## 需求
 

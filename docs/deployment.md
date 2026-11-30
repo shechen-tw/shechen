@@ -16,6 +16,8 @@ flowchart LR
 
 請求優先由靜態資源回應，只有 `/auth` 與 `/callback` 會先進入 Worker（`run_worker_first`）。
 
+找不到對應檔案的路徑由 `not_found_handling = "404-page"` 回 `dist/404.html`（狀態 404），不要改成 `single-page-application`，否則 `[slug]` 以外的錯字網址都會回 200 的首頁。
+
 ## 前置
 
 - Cloudflare 帳號並完成 `npx wrangler login`
@@ -44,7 +46,7 @@ Worker `tw` → Settings → **Build** → **Connect repository**：
 1. 儲存庫 `shechen-tw/shechen`，production 分支 `main`。
 2. Build command：`corepack enable && pnpm install --frozen-lockfile && pnpm build`。必須用 pnpm，且必須自己帶 `pnpm install`。
 3. Deploy command：`npx wrangler deploy`
-4. Build variables 加 `NODE_VERSION=24`。
+4. Build variables 加 `NODE_VERSION=24` 與 `SITE_URL=https://tw.shechen.workers.dev`（canonical 與分享卡要用絕對網址，`[vars]` 只在執行期生效，建置時讀不到）。
 5. Include paths 保持 `*`；Excludes 填 `docs/*`、`README.md`。
 6. Root directory 留空。
 7. Settings → **Build** → **Branch control** → 取消勾選 `Enable preview builds`。
@@ -71,6 +73,26 @@ GITHUB_REPOSITORY_ID = "1469486652"
 ```
 
 Preview 的 secret 是另一套，要在預覽上登入 `/admin/` 得先 `npx wrangler preview secret put GITHUB_CLIENT_SECRET`。
+
+### 手動預覽部署
+
+要在合併前給人看實際效果時，用 `wrangler preview` 手動推一份預覽（Cloudflare 標示 open beta）。它**只上傳本地 `dist/`，不會建置**，所以要先 build，且不會經過 PR、CI 或任何檢查。
+
+```bash
+pnpm build
+npx wrangler preview --name hall-floor --message "大廳地板文案"
+```
+
+- `--name` 必須自己帶：預設取分支名，而 Decap 分支名含中文，只接受英數與 `- _ / . + =`，不帶會失敗。名稱同時是預覽的身分，同一名稱重推會蓋掉上一份。
+- `--json` 會回傳預覽網址；沒有 `--json` 就在輸出裡找。
+- 預覽網域是 Cloudflare 配的，不是 `tw.shechen.workers.dev`。
+- 測完收掉：`npx wrangler preview delete hall-floor`。
+
+限制：
+
+- GitHub App 的 callback 只有 `https://tw.shechen.workers.dev/callback`，`[previews.vars]` 的 `SITE_URL` 也刻意指正式站，所以預覽上的 `/admin/` 登入會把 callback 導回正式站。能驗版型與內容，驗不到完整授權流程。
+- 預覽的 secret 是另一套，要驗登入得先 `npx wrangler preview secret put GITHUB_CLIENT_SECRET`。
+- 這是手動部署，`git push` 不會觸發，Workers Builds 的 Branch control 設定與它無關。
 
 ### Build watch paths
 

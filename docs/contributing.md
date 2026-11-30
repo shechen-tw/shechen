@@ -38,6 +38,18 @@ CI 通過後於 PR 頁面 **Squash and merge**，合併後刪除分支。
 
 `build` 是必要狀態檢查，未通過無法合併。
 
+## 改動內容模型
+
+新增或調整集合要三處同步，缺一處就會不一致：
+
+1. `src/content.config.ts` 的 Zod schema
+2. `public/admin/config.yml` 的對應 collection / field
+3. 讀取該集合的頁面（`src/pages`、`src/components`）
+
+`pnpm check` 會執行 `scripts/check-cms.mjs`，比對 schema 與 `config.yml` 的集合名稱、資料夾是否存在、`src` 欄位有沒有搭配的 `alt`，也會確認 `media_folder` / `public_folder`。檢查不通過就是漏改。
+
+圖片欄位請維持 `media_folder: public/uploads`；不要另外開資料夾，`scripts/media.mjs` 只認這個路徑。
+
 ## 本機驗證（送 PR 前必做）
 
 ```bash
