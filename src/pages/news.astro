@@ -1,0 +1,128 @@
+---
+import Base from '../layouts/Base.astro';
+import { getCollection } from 'astro:content';
+import { byDateDesc, published } from '../lib/cms';
+import { getAside } from '../lib/aside';
+
+const aside = await getAside('news');
+
+const items = byDateDesc(published(await getCollection('news')));
+const shortDate = (iso: string) => {
+  const [, m, d] = iso.split('-');
+  return `${Number(m)}/${d}`;
+};
+---
+
+<Base title={aside.title} desc={aside.description} current="news" close={aside}>
+  <section class="section page-top" aria-labelledby="page-h">
+    <div class="wrap">
+      <div class="page-head">
+        <h1 id="page-h">{aside.heading}</h1>
+        <p>{aside.intro}</p>
+      </div>
+      {
+        items.length ? (
+          <ol class="news-list">
+            {items.map((item) => (
+              <li>
+                <a class="news-row" href={`/news/${item.id.replace(/\.md$/, '')}/`}>
+                  <span class="news-row__meta">
+                    <time class="news-row__date" datetime={item.data.date}>
+                      {shortDate(item.data.date)}
+                    </time>
+                    <span class="news-row__group">{item.data.group}</span>
+                  </span>
+                  <span class="news-row__text">
+                    <span class="news-row__title">{item.data.title}</span>
+                    <span class="news-row__sum">{item.data.summary}</span>
+                  </span>
+                </a>
+              </li>
+            ))}
+          </ol>
+        ) : (
+          <p class="t-small muted">目前沒有公告。</p>
+        )
+      }
+    </div>
+  </section>
+</Base>
+
+<style>
+  /* 第一屏就是消息：標題只做頁眉（system.css 的 page-top／page-head），清單緊接著 */
+  .news-list {
+    list-style: none;
+    margin: 0;
+    padding: 0;
+  }
+  /* 一則消息一列：日期與組別在窄欄、標題與一行摘要；線拉滿整版，讀起來是一張表 */
+  .news-row {
+    display: grid;
+    grid-template-columns: 5.5rem minmax(0, 1fr);
+    gap: var(--s-5);
+    align-items: start;
+    padding-block: var(--s-5);
+    border-bottom: 1px solid var(--line);
+    color: inherit;
+    text-decoration: none;
+  }
+  .news-row__meta {
+    display: grid;
+    gap: var(--s-1);
+    justify-items: start;
+  }
+  .news-row__date {
+    font-family: var(--font-display);
+    font-size: var(--t-small);
+    line-height: 1.5;
+    font-variant-numeric: tabular-nums;
+    color: var(--muted);
+    transition: color var(--dur) var(--ease);
+  }
+  .news-row__group {
+    font-size: var(--t-label);
+    line-height: 1.4;
+    white-space: nowrap;
+    color: var(--p-gold-ink);
+  }
+  .news-row__text {
+    display: grid;
+    gap: var(--s-1);
+    max-width: 40em;
+  }
+  .news-row__title {
+    font-size: var(--t-card);
+    font-weight: 500;
+    line-height: 1.4;
+  }
+  .news-row__sum {
+    font-size: var(--t-small);
+    line-height: 1.6;
+    color: var(--muted);
+  }
+  .news-row:hover .news-row__title {
+    text-decoration: underline;
+    text-decoration-color: var(--line-strong);
+    text-underline-offset: 4px;
+  }
+  .news-row:hover .news-row__date {
+    color: var(--ink);
+  }
+  .news-row:focus-visible {
+    outline: 2px solid var(--p-accent);
+    outline-offset: 6px;
+  }
+  /* 手機：日期與組別同一行，標題與摘要整行在下面 */
+  @media (max-width: 639px) {
+    .news-row {
+      grid-template-columns: minmax(0, 1fr);
+      gap: var(--s-1);
+      padding-block: var(--s-4);
+    }
+    .news-row__meta {
+      display: flex;
+      align-items: baseline;
+      gap: var(--s-3);
+    }
+  }
+</style>

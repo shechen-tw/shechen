@@ -1,0 +1,90 @@
+---
+import Base from '../../layouts/Base.astro';
+import { getCollection, render } from 'astro:content';
+import { published } from '../../lib/cms';
+import { imageProps } from '../../lib/img';
+import { getSettings } from '../../lib/settings';
+
+export async function getStaticPaths() {
+  const entries = published(await getCollection('news'));
+  return entries.map((entry) => ({
+    params: { slug: entry.id.replace(/\.md$/, '') },
+    props: { entry },
+  }));
+}
+
+const { entry } = Astro.props;
+const { data } = entry;
+const settings = await getSettings();
+const { Content } = await render(entry);
+const cover = data.cover
+  ? imageProps(data.cover.src, data.cover.alt, { sizes: '100vw', priority: true })
+  : null;
+const longDate = data.date.replaceAll('-', '/');
+---
+
+<Base
+  title={`${data.title}｜最新消息`}
+  desc={data.description ?? data.summary}
+  current="news"
+  close={{
+    head: '來佛堂看看',
+    line: '週三至週日開放，共修與課程都免費或酌收場地費。',
+    action: settings.cta.label,
+    href: settings.cta.href,
+  }}
+>
+  <section class="section page-top" aria-labelledby="page-h">
+    <div class="wrap">
+      <div class="page-head">
+        <p class="news-meta">
+          <time datetime={data.date}>{longDate}</time>
+          <span>{data.group}</span>
+        </p>
+        <h1 id="page-h">{data.title}</h1>
+        <p>{data.summary}</p>
+      </div>
+      <p class="news-back"><a class="link" href="/news/">回消息列表</a></p>
+    </div>
+  </section>
+
+  {
+    cover && (
+      <div class="wrap">
+        <figure class="pl-photo" style="--pl-r: 1.5">
+          <img
+            src={cover.src}
+            srcset={cover.srcset}
+            sizes={cover.sizes}
+            width={cover.width}
+            height={cover.height}
+            alt={cover.alt}
+            loading={cover.loading}
+            decoding="async"
+          />
+        </figure>
+      </div>
+    )
+  }
+
+  <section class="section page-body" id="body">
+    <div class="wrap prose">
+      <Content />
+    </div>
+  </section>
+</Base>
+
+<style>
+  .news-meta {
+    font-family: var(--font-display);
+    font-size: var(--t-small);
+    font-variant-numeric: tabular-nums;
+    color: var(--muted);
+  }
+  .news-meta span {
+    color: var(--p-gold-ink);
+  }
+  .news-back {
+    margin-top: var(--s-5);
+  }
+</style>

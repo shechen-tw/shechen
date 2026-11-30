@@ -1,0 +1,32 @@
+---
+/**
+ * 一列「名稱／小字／值」。
+ * 值靠右、線在列間，對應 system.css 的 rows；`note` 併在名稱底下的小字。
+ */
+export interface Row {
+  name: string;
+  note?: string;
+  value: string;
+}
+
+interface Props {
+  rows: Row[];
+  class?: string;
+}
+
+const { rows, class: className } = Astro.props;
+---
+
+<ul class:list={['rows', className]}>
+  {
+    rows.map((row) => (
+      <li>
+        <span class="rows__name">
+          {row.name}
+          {row.note && <small>{row.note}</small>}
+        </span>
+        <span class="rows__value">{row.value}</span>
+      </li>
+    ))
+  }
+</ul>

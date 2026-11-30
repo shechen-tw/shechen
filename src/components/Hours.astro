@@ -1,0 +1,29 @@
+---
+/**
+ * 開放時間。`attr` 是給前端換算用的星期標記（例如 wed-fri），
+ * `data-tz` 由 system.js 處理。
+ */
+export interface HoursRow {
+  days: string;
+  text: string;
+  attr?: string;
+}
+
+interface Props {
+  hours: HoursRow[];
+  tz?: string;
+}
+
+const { hours, tz = 'Asia/Taipei' } = Astro.props;
+---
+
+<dl class="hours" data-tz={tz}>
+  {
+    hours.map((row) => (
+      <>
+        <dt data-days={row.attr}>{row.days}</dt>
+        <dd>{row.text}</dd>
+      </>
+    ))
+  }
+</dl>

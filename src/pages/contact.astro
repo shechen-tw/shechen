@@ -1,0 +1,96 @@
+---
+import Base from '../layouts/Base.astro';
+import Hours from '../components/Hours.astro';
+import Rows from '../components/Rows.astro';
+import Socials from '../components/Socials.astro';
+import { getEntry } from 'astro:content';
+import { imageProps } from '../lib/img';
+import { mapLinkFor } from '../lib/map';
+import { getSettings } from '../lib/settings';
+import { getAside } from '../lib/aside';
+import { warnIfDraft } from '../lib/cms';
+
+const entry = await getEntry('singles', 'contact');
+if (!entry || entry.data.kind !== 'contact') throw new Error('缺少 src/content/singles/contact.md');
+warnIfDraft(entry, '/contact/');
+const { data } = entry;
+const close = await getAside('contact');
+const settings = await getSettings();
+
+const map = mapLinkFor(settings);
+const photo = imageProps(data.visit.photo.src, data.visit.photo.alt, {
+  sizes: '(max-width: 1023px) 100vw, 45vw',
+});
+const mailHref = `mailto:${settings.contact_email}`;
+---
+
+<Base title={close.title} desc={close.description} current="contact" close={close}>
+  <section class="section page-top" aria-labelledby="page-h">
+    <div class="wrap">
+      <div class="page-head">
+        <h1 id="page-h">{close.heading}</h1>
+        <p>{close.intro}</p>
+      </div>
+    </div>
+  </section>
+
+  <section class="section" id="visit" data-place="visit" aria-labelledby="visit-h">
+    <div class="wrap">
+      <h2 id="visit-h">{data.visit.heading}</h2>
+      <p class="type-moment">
+        <a href={map} target="_blank" rel="noopener">{data.visit.lead}</a>
+      </p>
+      <div class="grid grid--top">
+        <div class="span-6">
+          <div class="visit">
+            <div class="visit__head">
+              <p class="t-label muted">開放時間</p>
+              <p class="t-small" data-open-now></p>
+            </div>
+            <div class="visit__cols">
+              <div class="visit__col stack-4">
+                <address class="visit__address">
+                  {
+                    settings.address_lines.map((line, i) => (
+                      <>
+                        {line}
+                        {i < settings.address_lines.length - 1 && <br />}
+                      </>
+                    ))
+                  }
+                  <br />
+                  <a class="link" href={mailHref}>{settings.contact_email}</a>
+                </address>
+                <a class="link" href={map} target="_blank" rel="noopener">取得交通指引</a>
+              </div>
+              <div class="visit__col">
+                <Hours hours={settings.hours} />
+              </div>
+            </div>
+            <Rows rows={data.visit.notes} class="visit__rows" />
+            {
+              settings.social.length > 0 && (
+                <div class="visit__socials">
+                  <p class="t-label muted">也可以從這裡找我們</p>
+                  <Socials links={settings.social} />
+                </div>
+              )
+            }
+          </div>
+        </div>
+        <figure class="pl-photo span-6 start-7" style="--pl-r: 1.3333">
+          <img
+            src={photo.src}
+            srcset={photo.srcset}
+            sizes={photo.sizes}
+            width={photo.width}
+            height={photo.height}
+            alt={photo.alt}
+            loading="lazy"
+            decoding="async"
+          />
+        </figure>
+      </div>
+    </div>
+  </section>
+</Base>

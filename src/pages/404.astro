@@ -1,0 +1,135 @@
+---
+import Base from '../layouts/Base.astro';
+import { getSettings } from '../lib/settings';
+import { getAside } from '../lib/aside';
+
+const settings = await getSettings();
+const close = await getAside('notfound');
+const mailHref = `mailto:${settings.contact_email}?subject=${encodeURIComponent('回報壞掉的連結')}`;
+---
+
+<Base title={close.title} desc={close.description} current="404" noindex close={close}>
+  <section class="section page-top miss" aria-labelledby="miss-h">
+    <div class="wrap">
+      <p class="miss__code" aria-hidden="true">404</p>
+      <div class="miss__body">
+        <h1 id="miss-h">{close.heading}</h1>
+        <p class="t-lead miss__lead">{close.intro}</p>
+        <p class="miss__path t-small muted">
+          找不到 <code class="mono" data-path>/…</code>
+        </p>
+
+        <h2 class="miss__h">換一條路</h2>
+        <ul class="miss__links">
+          <li><a class="link" href="/">回首頁</a></li>
+          <li><a class="link" href="/schedule/">看接下來的行程</a></li>
+          <li><a class="link" href="/news/">讀最新消息</a></li>
+          <li><a class="link" href="/gallery/">翻相簿</a></li>
+          <li>
+            <a class="link" href={mailHref} data-report={settings.contact_email}>寫信跟我們說</a>
+          </li>
+        </ul>
+        <p class="t-small muted miss__note">想回報壞掉的連結，信裡把網址貼給我們就好。</p>
+      </div>
+    </div>
+  </section>
+</Base>
+
+<script>
+  // 靜態頁只能在前端拿到使用者開的網址；帶 query 的舊連結也一起顯示。
+  const el = document.querySelector('[data-path]');
+  let path = location.pathname + location.search;
+  try {
+    path = decodeURI(path);
+  } catch {}
+  if (el) el.textContent = path;
+
+  // 回報信直接把壞掉的網址塞進內文，省得對方再貼一次。
+  const report = document.querySelector('[data-report]');
+  if (report) {
+    const email = report.getAttribute('data-report');
+    const subject = encodeURIComponent('回報壞掉的連結');
+    const body = encodeURIComponent(`這個網址打不開：\n${location.href}\n`);
+    report.setAttribute('href', `mailto:${email}?subject=${subject}&body=${body}`);
+  }
+</script>
+
+<style>
+  .miss > .wrap {
+    display: grid;
+    gap: clamp(16px, 3vw, 48px);
+    align-content: start;
+  }
+  .miss__code {
+    font: 400 clamp(112px, 22vw, 280px) / 0.86 var(--font-display);
+    letter-spacing: -0.045em;
+    color: var(--p-accent);
+    font-variant-numeric: tabular-nums;
+    margin-left: -0.05em;
+    padding-bottom: 6px;
+  }
+  .miss__body h1 {
+    max-width: 14ch;
+  }
+  .miss__lead {
+    max-width: 30ch;
+    margin-top: 12px;
+  }
+  .miss__path {
+    margin-top: 24px;
+    padding-top: 16px;
+    border-top: 1px solid var(--line-strong);
+  }
+  .miss__path code {
+    color: var(--ink);
+    overflow-wrap: anywhere;
+  }
+  .miss__h {
+    margin-top: 40px;
+    font-family: var(--font-text);
+    font-size: var(--t-label);
+    font-weight: 500;
+    letter-spacing: 0.08em;
+    color: var(--muted);
+  }
+  .miss__links {
+    margin-top: 8px;
+    border-top: 1px solid var(--line-strong);
+  }
+  .miss__links li {
+    border-bottom: 1px solid var(--line);
+  }
+  .miss__links a {
+    display: flex;
+    align-items: baseline;
+    justify-content: space-between;
+    padding: 14px 0;
+    min-height: 48px;
+  }
+  .miss__note {
+    margin-top: 16px;
+    max-width: 34em;
+  }
+  @media (min-width: 880px) {
+    .miss.page-top {
+      min-height: calc(100svh - var(--nav));
+      padding-bottom: var(--s-9);
+    }
+    .miss > .wrap {
+      grid-template-columns: minmax(0, 0.8fr) minmax(0, 1.2fr);
+      gap: clamp(32px, 5vw, 96px);
+      align-items: start;
+    }
+    .miss__code {
+      position: sticky;
+      top: calc(var(--nav) + 24px);
+      margin-top: -0.01em;
+    }
+    .miss__body {
+      padding-top: 4px;
+    }
+    .miss__h {
+      margin-top: 48px;
+    }
+  }
+</style>

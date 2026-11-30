@@ -1,0 +1,66 @@
+---
+/**
+ * 社群連結：一排圓形外框的圖示，連到站外。
+ *
+ * 圖示用官方品牌檔（`public/icons/`），不自行改色或改形。
+ * 資料在網站設定的 `social`（平台名稱＋網址）；名稱有 line 用 LINE 的圖示，
+ * 有 face／fb 用 Facebook，其餘用一般外連箭頭。
+ */
+interface Props {
+  links: { label: string; url: string }[];
+}
+
+const { links } = Astro.props;
+if (!links.length) return;
+
+const ICONS: Record<string, { src: string; alt: string }> = {
+  line: { src: '/icons/line.svg', alt: 'LINE' },
+  facebook: { src: '/icons/facebook.svg', alt: 'Facebook' },
+};
+
+const kindOf = (label: string) => {
+  if (/line/i.test(label)) return 'line';
+  if (/face|fb|臉書/i.test(label)) return 'facebook';
+  return 'external';
+};
+---
+
+<nav class="socials" aria-label="社群">
+  {
+    links.map((link) => {
+      const kind = kindOf(link.label);
+      const icon = ICONS[kind];
+      return (
+        <a href={link.url} target="_blank" rel="noopener" title={link.label}>
+          {icon ? (
+            <img src={icon.src} alt={icon.alt} width="24" height="24" loading="lazy" />
+          ) : (
+            <svg
+              viewBox="0 0 24 24"
+              fill="none"
+              stroke="currentColor"
+              stroke-width="1.6"
+              aria-hidden="true"
+            >
+              <path d="M9 15 15 9M10 6h5a3 3 0 0 1 3 3v5" />
+            </svg>
+          )}
+        </a>
+      );
+    })
+  }
+</nav>
+
+<style>
+  /* 官方品牌檔留白少，20px 已是 LINE 的下限；手機的圓框較大，放大到 28px 才不會空 */
+  .socials a :is(img, svg) {
+    width: 20px;
+    height: 20px;
+  }
+  @media (max-width: 639px) {
+    .socials a :is(img, svg) {
+      width: 28px;
+      height: 28px;
+    }
+  }
+</style>

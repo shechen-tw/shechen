@@ -1,0 +1,193 @@
+---
+import Base from '../layouts/Base.astro';
+import { getCollection } from 'astro:content';
+import { byOrder, published } from '../lib/cms';
+import { getAside } from '../lib/aside';
+
+const close = await getAside('library');
+
+const books = byOrder(published(await getCollection('books'))).map((entry) => entry.data);
+---
+
+<Base title={close.title} desc={close.description} current="library" close={close}>
+  <section class="section page-top" aria-labelledby="page-h">
+    <div class="wrap">
+      <div class="page-head">
+        <h1 id="page-h">{close.heading}</h1>
+        <p>{close.intro}</p>
+      </div>
+    </div>
+  </section>
+
+  <section class="section" id="books" aria-labelledby="books-h">
+    <div class="wrap">
+      <div class="section-head">
+        <h2 id="books-h">書目</h2>
+        <p>{books.length} 種，由中心自己譯、自己掃，依部類排列。</p>
+      </div>
+
+      <ol class="book-list">
+        {
+          books.map((book) => (
+            <li>
+              <details class="book">
+                <summary class="book__row">
+                  <span class="book__text">
+                    <span class="book__title">{book.title}</span>
+                    <span class="book__meta">
+                      {book.author}造，{book.translator}譯
+                    </span>
+                  </span>
+                  <span class="book__section">{book.section}</span>
+                </summary>
+                <div class="book__panel">
+                  <p class="book__blurb">{book.blurb}</p>
+                  <dl class="book__facts">
+                    <div>
+                      <dt>作者</dt>
+                      <dd>{book.author}</dd>
+                    </div>
+                    <div>
+                      <dt>譯者</dt>
+                      <dd>{book.translator}</dd>
+                    </div>
+                    <div>
+                      <dt>版次</dt>
+                      <dd>{book.edition}</dd>
+                    </div>
+                  </dl>
+                </div>
+              </details>
+            </li>
+          ))
+        }
+      </ol>
+
+      <p class="t-small muted" style="margin-top: 24px; max-width: 62ch">
+        都是中心自己的譯稿與掃描。引用時請註明出處；未定稿的品項還在改，轉錄以前再看一眼版本。
+      </p>
+    </div>
+  </section>
+</Base>
+
+<style>
+  /* 一冊一列：書名與部類，右邊一個開闔記號；線拉滿整版，讀起來是目錄 */
+  .book-list {
+    margin-top: var(--s-6);
+    border-top: 1px solid var(--line-strong);
+    list-style: none;
+    padding: 0;
+  }
+  .book {
+    border-bottom: 1px solid var(--line);
+  }
+  .book__row {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto 1.25rem;
+    align-items: center;
+    gap: var(--s-4) var(--s-6);
+    padding-block: var(--s-4);
+    cursor: pointer;
+    list-style: none;
+  }
+  .book__row::-webkit-details-marker {
+    display: none;
+  }
+  .book__row:focus-visible {
+    outline: 2px solid var(--p-accent);
+    outline-offset: 2px;
+  }
+  .book__text {
+    display: grid;
+    gap: var(--s-1);
+    min-width: 0;
+  }
+  .book__title {
+    font-size: var(--t-card);
+    font-weight: 500;
+    line-height: 1.4;
+    transition: color var(--dur) var(--ease);
+  }
+  .book__meta {
+    font-size: var(--t-small);
+    line-height: 1.5;
+    color: var(--muted);
+  }
+  .book__section {
+    font-family: var(--font-mono);
+    font-size: var(--t-label);
+    letter-spacing: 0.02em;
+    color: var(--p-gold-ink);
+  }
+  /* 開闔記號：闔著是加號，開著轉成減號 */
+  .book__row::after {
+    content: '+';
+    justify-self: end;
+    font-family: var(--font-mono);
+    font-size: var(--t-card);
+    line-height: 1;
+    color: var(--muted);
+  }
+  .book[open] .book__row::after {
+    content: '−';
+    color: var(--ink);
+  }
+  .book__row:hover .book__title {
+    text-decoration: underline;
+    text-decoration-color: var(--line-strong);
+    text-underline-offset: 4px;
+  }
+  .book__panel {
+    display: grid;
+    gap: var(--s-4);
+    max-width: 62ch;
+    padding: 0 0 var(--s-5) calc(var(--s-6) * 0.33);
+    animation: book-open 220ms var(--ease);
+  }
+  @keyframes book-open {
+    from {
+      opacity: 0;
+      transform: translateY(-4px);
+    }
+  }
+  .book__blurb {
+    font-size: var(--t-small);
+    line-height: 1.75;
+  }
+  .book__facts {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--s-2) var(--s-6);
+    margin: 0;
+    font-size: var(--t-small);
+  }
+  .book__facts div {
+    display: flex;
+    gap: var(--s-2);
+  }
+  .book__facts dt {
+    color: var(--muted);
+  }
+  .book__facts dd {
+    margin: 0;
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .book__panel {
+      animation: none;
+    }
+  }
+  /* 手機：部類落到書名下面，靠左排 */
+  @media (max-width: 559px) {
+    .book__row {
+      grid-template-columns: minmax(0, 1fr) 1.25rem;
+      gap: var(--s-2);
+    }
+    .book__section {
+      grid-row: 2;
+      grid-column: 1;
+    }
+    .book__panel {
+      padding-left: 0;
+    }
+  }
+</style>
