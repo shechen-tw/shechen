@@ -1,0 +1,14 @@
+title: 找不到這一頁（404）
+description: 這個網址沒有對應的頁面。站上的行程、消息與聯絡方式都還在，從首頁重新走一次就好。
+heading: 這一頁不在架上。
+intro: 網址可能改了，或字打錯了。這是我們的疏失，不是你走錯。
+head: 從首頁重新走
+line: 行程、消息與相簿都放在首頁，走一趟就接得上。
+action: 回到首頁
+href: /
+image:
+  src: /uploads/assembly-hall.jpg
+  alt: 僧眾坐在佛堂裡誦經
+  pos: 50% 50%
+
+draft: false

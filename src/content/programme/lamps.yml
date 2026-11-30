@@ -1,0 +1,6 @@
+order: 4
+title: 供燈
+days: [mon, tue, wed, thu, fri, sat, sun]
+label: 每日，一盞一個月
+price: NT$ 600
+draft: false

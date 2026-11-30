@@ -1,0 +1,14 @@
+title: 書庫：館藏書目
+description: 中心典藏的藏文與中文典籍書目，依部類排列。點一本看內容介紹，不提供電子檔下載。
+heading: 書庫
+intro: 兩千一百冊藏文與中文典籍的書目。點一本看內容介紹。
+head: 想找一本書
+line: 書目上沒有的，或想問版本與譯者，寫信來問。
+action: 寫信給我們
+href: /contact/
+image:
+  src: /uploads/amulet-box.jpg
+  alt: 紅色經盒裡的銀牌與藏文布面
+  pos: 50% 50%
+
+draft: false
