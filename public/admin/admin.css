@@ -1,0 +1,461 @@
+@charset "UTF-8";
+@import url('/assets/palette.css');
+/*
+  後台外觀：沿用網站本身的紙色、藏紅與藏黃。
+  Decap 的 class 是 emotion 產生的，會夾著元件名（例如 AppHeader、ListCard），
+  這裡只用「class 含元件名」的屬性選擇器，不綁死 hash。
+
+  只動皮，不動結構：登入頁、頂列、側欄、清單卡片與編輯器的外框。
+*/
+
+
+/* ---------------------------------------------------------------- 底 */
+
+html,
+body {
+  background: var(--paper);
+  color: var(--ink);
+}
+
+html body {
+  background: var(--paper) !important;
+  color: var(--ink);
+}
+
+html body,
+html body #nc-root {
+  font-family: var(--text);
+  -webkit-font-smoothing: antialiased;
+}
+
+#nc-root h1,
+#nc-root h2,
+#nc-root h3,
+#nc-root h4,
+#nc-root h5,
+#nc-root h6 {
+  font-family: var(--display);
+  font-weight: 400;
+  letter-spacing: -0.008em;
+}
+
+#nc-root a {
+  color: var(--maroon);
+}
+
+::selection {
+  background: var(--gold-soft);
+  color: var(--ink);
+}
+
+:focus-visible {
+  outline: 2px solid var(--gold);
+  outline-offset: 2px;
+}
+
+/* ---------------------------------------------------------------- 登入頁 */
+
+#nc-root [class*='StyledAuthenticationPage'] {
+  min-height: 100dvh;
+  background:
+    radial-gradient(120% 90% at 50% 0%, var(--paper-3) 0%, var(--paper) 55%, var(--paper-4) 100%);
+}
+
+/* Decap 的標誌：字吃墨色，D 記號吃藏紅 */
+#nc-root [class*='DecapLogoIcon'] svg path {
+  fill: var(--ink);
+}
+
+#nc-root [class*='DecapLogoIcon'] svg path.no-fill {
+  fill: var(--maroon);
+}
+
+#nc-root [class*='LoginButton'] {
+  background: var(--maroon);
+  color: var(--on-maroon);
+  border: 1px solid var(--maroon);
+  border-radius: var(--radius);
+  min-width: 200px;
+  margin-top: 20px;
+  padding-inline: 40px !important;
+  height: 52px;
+  font-family: var(--text);
+  font-size: 16px;
+  font-weight: 500;
+  letter-spacing: 0.12em;
+  box-shadow: 0 1px 0 rgba(42, 35, 30, 0.16);
+}
+
+#nc-root [class*='LoginButton']:hover {
+  background: var(--maroon-deep);
+  border-color: var(--maroon-deep);
+}
+
+#nc-root [class*='GoBackButtonStyle'] {
+  color: var(--muted);
+}
+
+#nc-root [class*='GoBackButtonStyle']:hover {
+  color: var(--maroon);
+}
+
+/* 標誌下的落款 */
+#nc-root [class*='StyledAuthenticationPage']::after {
+  content: '台灣雪謙貝瑪卻林佛學會 · 內容管理';
+  margin-top: 20px;
+  color: var(--muted);
+  font-size: 13px;
+  letter-spacing: 0.08em;
+}
+
+/* ---------------------------------------------------------------- 頂列 */
+
+#nc-root header[class*='AppHeader'] {
+  background: var(--paper);
+  border-bottom: 1px solid var(--line);
+  box-shadow: inset 0 3px 0 var(--gold);
+}
+
+#nc-root header[class*='AppHeader'] nav a,
+#nc-root header[class*='AppHeader'] nav button {
+  color: var(--muted);
+}
+
+#nc-root header a[class*='AppHeaderNavLink'] {
+  border-radius: 999px;
+  font-family: var(--text);
+  font-size: 14px;
+  letter-spacing: 0.02em;
+}
+
+#nc-root header a[class*='AppHeaderNavLink']:hover,
+#nc-root header button[class*='AppHeaderButton']:hover {
+  background: var(--surface);
+  color: var(--ink);
+}
+
+#nc-root header a[class*='AppHeaderNavLink'][class*='AppHeaderButtonActive'],
+#nc-root header a[class*='AppHeaderNavLink'].header-link-active {
+  background: var(--maroon-soft);
+  color: var(--maroon);
+}
+
+#nc-root header [class*='QuickNewButton'] {
+  background: var(--maroon);
+  color: var(--on-maroon) !important;
+  border-color: var(--maroon);
+  border-radius: 999px;
+}
+
+#nc-root header [class*='QuickNewButton']:hover {
+  background: var(--maroon-deep);
+  border-color: var(--maroon-deep);
+  color: var(--on-maroon) !important;
+}
+
+#nc-root header [class*='AppHeaderSiteLink'] {
+  color: var(--muted);
+  font-family: var(--text);
+  font-size: 13px;
+}
+
+#nc-root header [class*='AppHeaderSiteLink']:hover {
+  color: var(--maroon);
+}
+
+#nc-root header [class*='AvatarDropdownButton'] {
+  color: var(--ink);
+}
+
+/* ---------------------------------------------------------------- 側欄 */
+
+#nc-root [class*='SidebarContainer'] {
+  background: transparent;
+  border-right: 1px solid var(--line);
+  border-radius: 0;
+  box-shadow: none;
+}
+
+#nc-root [class*='SidebarHeading'] {
+  color: var(--muted);
+  font-family: var(--text);
+  font-size: 12px;
+  font-weight: 500;
+  letter-spacing: 0.22em;
+}
+
+#nc-root [class*='SearchInput'] {
+  background: var(--paper-2);
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  color: var(--ink);
+}
+
+#nc-root [class*='SearchInput']:focus {
+  border-color: var(--gold);
+  background: var(--paper-3);
+}
+
+#nc-root [class*='SidebarNavList'] {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+#nc-root [class*='SidebarNavLink'] {
+  border-radius: var(--radius);
+  color: var(--ink);
+  font-size: 15px;
+  padding-block: 8px;
+  transition:
+    background-color 160ms ease,
+    color 160ms ease;
+}
+
+#nc-root [class*='SidebarNavLink']:hover {
+  background: var(--surface);
+  color: var(--maroon);
+}
+
+#nc-root [class*='SidebarNavLink'] svg {
+  color: var(--muted);
+}
+
+#nc-root [class*='SidebarNavLink']:hover svg {
+  color: var(--maroon);
+}
+
+#nc-root [class*='SidebarNavLink'][aria-current='page'],
+#nc-root [class*='SidebarNavLink'].sidebar-active {
+  background: var(--maroon);
+  color: var(--on-maroon);
+  box-shadow: inset 3px 0 0 var(--gold);
+}
+
+#nc-root [class*='SidebarNavLink'][aria-current='page'] svg,
+#nc-root [class*='SidebarNavLink'].sidebar-active svg {
+  color: var(--on-maroon);
+}
+
+/* ---------------------------------------------------------------- 清單頁 */
+
+#nc-root [class*='CollectionTopContainer'] {
+  background: var(--paper-2);
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  padding: 20px 24px;
+  box-shadow: none;
+}
+
+#nc-root [class*='CollectionTopHeading'] {
+  color: var(--ink);
+  font-family: var(--display);
+  font-size: 32px;
+  font-weight: 400;
+  letter-spacing: -0.01em;
+}
+
+/* 標題旁的小金線 */
+#nc-root [class*='CollectionTopRow'] [class*='CollectionTopHeading']::after {
+  content: '';
+  display: block;
+  width: 40px;
+  height: 2px;
+  margin-top: 10px;
+  background: var(--gold);
+}
+
+#nc-root [class*='CollectionTopNewButton'] {
+  background: var(--maroon);
+  color: var(--on-maroon);
+  border: 1px solid var(--maroon);
+  border-radius: 999px;
+  font-weight: 500;
+  letter-spacing: 0.02em;
+}
+
+#nc-root [class*='CollectionTopNewButton']:hover {
+  background: var(--maroon-deep);
+  border-color: var(--maroon-deep);
+  color: var(--on-maroon);
+}
+
+#nc-root [class*='ViewControlsButton'] {
+  color: var(--muted);
+  border-radius: 999px;
+}
+
+#nc-root [class*='ViewControlsButton']:hover {
+  background: var(--surface);
+  color: var(--ink);
+}
+
+#nc-root [class*='ControlButton'] {
+  color: var(--muted);
+  border-radius: 999px;
+}
+
+#nc-root [class*='ControlButton']:hover {
+  background: var(--surface);
+  color: var(--ink);
+}
+
+#nc-root [class*='CardsGrid'] {
+  gap: 12px;
+}
+
+#nc-root [class*='ListCard'] {
+  background: var(--paper-2);
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  overflow: hidden;
+  transition:
+    background-color 160ms ease,
+    border-color 160ms ease,
+    transform 160ms ease;
+}
+
+#nc-root [class*='GridCard'] {
+  background: var(--paper-2);
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  overflow: hidden;
+  transition:
+    background-color 160ms ease,
+    border-color 160ms ease,
+    transform 160ms ease;
+}
+
+#nc-root [class*='GridCard']:hover {
+  background: var(--paper-3);
+  border-color: var(--gold);
+  transform: translateY(-1px);
+}
+
+#nc-root [class*='GridCard'] [class*='CardHeading'] {
+  color: var(--ink);
+  font-family: var(--display);
+  font-size: 18px;
+  line-height: 1.4;
+}
+
+#nc-root [class*='GridCard'] [class*='CardBody'] {
+  padding: 18px 20px;
+}
+
+#nc-root [class*='ListCard'] [class*='ListCardLink'] {
+  padding: 18px 22px;
+}
+
+#nc-root [class*='ListCard']:hover {
+  background: var(--paper-3);
+  border-color: var(--gold);
+  transform: translateY(-1px);
+}
+
+#nc-root [class*='ListCard'] [class*='ListCardTitle'] {
+  color: var(--ink);
+  font-family: var(--display);
+  font-size: 19px;
+  line-height: 1.4;
+  justify-content: flex-start;
+}
+
+#nc-root [class*='ListCard'] [class*='TitleIcons'] {
+  margin-left: auto;
+  padding-left: 12px;
+}
+
+#nc-root [class*='ListCard'] [class*='ListCardTitle']::before {
+  content: '';
+  flex: none;
+  width: 6px;
+  height: 6px;
+  margin-right: 10px;
+  border-radius: 50%;
+  background: var(--gold);
+}
+
+/* 空清單的提示字 */
+#nc-root [class*='CollectionMain'] p {
+  color: var(--muted);
+}
+
+/* ---------------------------------------------------------------- 編輯器外框 */
+
+#nc-root [class*='ToolbarContainer'] {
+  background: var(--paper);
+  border-bottom: 1px solid var(--line);
+  box-shadow: inset 0 3px 0 var(--gold);
+}
+
+#nc-root [class*='ToolbarSectionBackLink'] {
+  color: var(--ink);
+}
+
+#nc-root [class*='BackCollection'] {
+  font-family: var(--text);
+  color: var(--muted);
+  letter-spacing: 0.02em;
+}
+
+#nc-root [class*='ToolbarContainer'] a[class*='PreviewLink'] {
+  color: var(--maroon);
+}
+
+#nc-root [class*='ToolbarContainer'] button {
+  border-radius: 999px;
+}
+
+#nc-root [class*='ToolbarContainer'] [class*='publishedButton'],
+#nc-root [class*='ToolbarContainer'] [class*='PublishButton'] {
+  background: var(--maroon);
+  color: var(--on-maroon);
+  border-radius: 999px;
+}
+
+#nc-root [class*='FieldLabel'] {
+  background: var(--surface);
+  color: var(--muted);
+  border-radius: 4px;
+  font-family: var(--text);
+  font-size: 12px;
+  font-weight: 500;
+  letter-spacing: 0.04em;
+}
+
+#nc-root [class*='ControlTopbar'] {
+  border-bottom: 1px solid var(--line);
+}
+
+#nc-root [class*='Editor'] {
+  background: var(--paper);
+}
+
+/* 欄位標籤吃墨色，說明字吃弱色 */
+#nc-root input[type='text'],
+#nc-root input[type='email'],
+#nc-root input[type='url'],
+#nc-root input[type='number'],
+#nc-root textarea,
+#nc-root select {
+  background-color: var(--paper-2);
+  border: 1px solid var(--line);
+  border-radius: 8px;
+}
+
+#nc-root input[type='text']:focus,
+#nc-root input[type='email']:focus,
+#nc-root input[type='url']:focus,
+#nc-root input[type='number']:focus,
+#nc-root textarea:focus,
+#nc-root select:focus {
+  border-color: var(--gold);
+  background-color: var(--paper-3);
+  box-shadow: 0 0 0 3px var(--gold-soft);
+}
+
+/* 預覽框的紙色也一起換掉，免得白得刺眼 */
+iframe {
+  background: var(--paper);
+}

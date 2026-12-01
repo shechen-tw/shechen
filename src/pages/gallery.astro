@@ -1,0 +1,218 @@
+---
+import Base from '../layouts/Base.astro';
+import { loadAlbums } from '../lib/albums';
+import { imageProps } from '../lib/img';
+import { getAside } from '../lib/aside';
+
+// 相簿索引：只放封面與幾張預告，整冊在 /gallery/<slug>/。
+const close = await getAside('gallery');
+const albums = await loadAlbums();
+
+// 冊數自己算；要換說法就在後台覆寫 albumsHeading。
+const albumsHeading = close.albumsHeading || `${albums.length} 冊`;
+const videoPhoto = close.videoPhoto
+  ? imageProps(close.videoPhoto.src, close.videoPhoto.alt, {
+      sizes: '100vw',
+      pos: close.videoPhoto.pos,
+    })
+  : null;
+---
+
+<Base title={close.title} desc={close.description} current="gallery" close={close}>
+  <section class="section page-top" aria-labelledby="page-h">
+    <div class="wrap">
+      <div class="page-head">
+        <h1 id="page-h">{close.heading}</h1>
+        <p>{close.intro}</p>
+      </div>
+    </div>
+  </section>
+
+  <section class="section" id="video" aria-labelledby="video-h">
+    <div class="wrap">
+      <div class="section-head">
+        <h2 id="video-h">{close.videoHeading}</h2>
+        <p>{close.videoLead}</p>
+      </div>
+      <figure class="frame frame--photo fit-screen">
+        {
+          videoPhoto && (
+            <img
+              class="frame__img"
+              src={videoPhoto.src}
+              srcset={videoPhoto.srcset}
+              sizes={videoPhoto.sizes}
+              width={videoPhoto.width}
+              height={videoPhoto.height}
+              alt={videoPhoto.alt}
+              style={videoPhoto.style ?? 'object-position: 50% 45%'}
+              loading="lazy"
+              decoding="async"
+            />
+          )
+        }
+      </figure>
+    </div>
+  </section>
+
+  <section class="section" id="albums" aria-labelledby="albums-h">
+    <div class="wrap">
+      <div class="section-head">
+        <h2 id="albums-h">{albumsHeading}</h2>
+        <p>{close.albumsLead}</p>
+      </div>
+      <ul class="album-index">
+        {
+          albums.map((album, i) => (
+            <li>
+              <a class="album-card" href={`/gallery/${album.slug}/`}>
+                {album.cover && (
+                  <img
+                    class="album-card__cover"
+                    src={album.cover.src}
+                    srcset={album.cover.srcset}
+                    sizes={album.cover.sizes}
+                    width={album.cover.width}
+                    height={album.cover.height}
+                    alt=""
+                    loading={i < 3 ? 'eager' : 'lazy'}
+                    decoding="async"
+                  />
+                )}
+                {album.preview.length > 0 && (
+                  <span class="album-card__strip" aria-hidden="true">
+                    {album.preview.map((shot) => (
+                      <img
+                        src={shot.src}
+                        srcset={shot.srcset}
+                        sizes={shot.sizes}
+                        width={shot.width}
+                        height={shot.height}
+                        alt=""
+                        loading="lazy"
+                        decoding="async"
+                      />
+                    ))}
+                    {Array.from({ length: Math.max(0, 4 - album.preview.length) }).map(() => (
+                      <span />
+                    ))}
+                  </span>
+                )}
+                <span class="album-card__text">
+                  <span class="album-card__name">{album.name}</span>
+                  <span class="album-card__meta">{album.label}</span>
+                  <span class="album-card__count">
+                    {album.count} 件{album.videoCount > 0 && `，含 ${album.videoCount} 段影片`}
+                  </span>
+                </span>
+              </a>
+            </li>
+          ))
+        }
+      </ul>
+    </div>
+  </section>
+</Base>
+
+<style>
+  #video .section-head {
+    margin-bottom: var(--s-5);
+  }
+  /* 導覽照：桌機是 16:9 的橫幅，手機站直、改用窄幅裁切 */
+  #video figure {
+    --ratio: 56.25%;
+    margin-top: 0;
+  }
+  #video picture,
+  #video img {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+  }
+  #video img {
+    object-fit: cover;
+  }
+  @media (max-width: 639px) {
+    #video figure {
+      --ratio: 110%;
+    }
+  }
+  section.section#albums {
+    height: auto;
+    padding-top: var(--s-8);
+  }
+  /* 手機上導覽照與索引之間不疊兩層大留白 */
+  @media (max-width: 639px) {
+    #video {
+      padding-bottom: var(--s-6);
+    }
+    section.section#albums {
+      padding-top: var(--s-6);
+    }
+  }
+  /* 冊的索引：四欄的封面卡，名字在圖下、日期與件數在名字下，一列排完 */
+  .album-index {
+    list-style: none;
+    display: grid;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: var(--card-gap) var(--gutter);
+    margin: 0;
+    padding: 0;
+  }
+  @media (max-width: 1023px) {
+    .album-index {
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+  }
+  @media (max-width: 559px) {
+    .album-index {
+      grid-template-columns: minmax(0, 1fr);
+      gap: var(--s-5);
+    }
+  }
+  .album-card {
+    display: grid;
+    gap: var(--s-2);
+    color: inherit;
+    text-decoration: none;
+  }
+  .album-card__cover {
+    display: block;
+    width: 100%;
+    aspect-ratio: 4 / 3;
+    object-fit: cover;
+  }
+  /* 預告：封面下的四格小方圖，張數不足的格子留白，卡片高度才會齊 */
+  .album-card__strip {
+    display: grid;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: 2px;
+  }
+  .album-card__strip img {
+    display: block;
+    width: 100%;
+    aspect-ratio: 1;
+    object-fit: cover;
+  }
+  .album-card__text {
+    display: grid;
+    gap: var(--s-1);
+  }
+  .album-card__name {
+    font-size: var(--t-card);
+    font-weight: 500;
+    line-height: 1.4;
+  }
+  .album-card__meta,
+  .album-card__count {
+    font-size: var(--t-small);
+    line-height: 1.5;
+    color: var(--muted);
+  }
+  .album-card:hover .album-card__name {
+    text-decoration: underline;
+    text-decoration-color: var(--line-strong);
+    text-underline-offset: 4px;
+  }
+</style>

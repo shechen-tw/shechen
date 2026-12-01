@@ -1,0 +1,925 @@
+---
+// The prototype's one shell: head, nav, footer. Kit files live in public/assets and are
+// loaded from there as plain files.
+interface Close {
+  /** 空字串：這一頁的頁頭已經說過同一件事，頁尾不再放邀約段。 */
+  head: string;
+  line?: string;
+  action: string;
+  href: string;
+  image?: { src: string; alt: string; pos?: string };
+}
+interface Props {
+  title: string;
+  desc: string;
+  current: string;
+  band?: boolean;
+  footer?: 'visit' | 'columns';
+  /** 不讓搜尋引擎索引（錯誤頁用）。 */
+  noindex?: boolean;
+  close: Close;
+}
+
+const {
+  title,
+  desc,
+  current,
+  band = false,
+  footer = 'columns',
+  noindex = false,
+  close,
+} = Astro.props;
+
+import { getSettings } from '../lib/settings';
+import { mapLinkFor } from '../lib/map';
+import { imageProps } from '../lib/img';
+import Socials from '../components/Socials.astro';
+
+const settings = await getSettings();
+// 分享卡與 canonical 要絕對網址；site 由 SITE_URL 決定，正式建置必須帶上。
+const site = Astro.site ?? new URL('http://localhost:4321');
+const canonical = new URL(Astro.url.pathname, site).toString();
+const shareImage = new URL('/share.jpg', site).toString();
+const routes: Record<string, string> = {
+  about: '/about/',
+  schedule: '/schedule/',
+  news: '/news/',
+  gallery: '/gallery/',
+  support: '/support/',
+  library: '/library/',
+  contact: '/contact/',
+};
+const nav = settings.nav.map((item) => ({ ...item, href: routes[item.key] ?? '/' }));
+const year = new Date().getFullYear();
+const closePhoto = close.image
+  ? imageProps(close.image.src, close.image.alt, { sizes: '(max-width: 639px) 160vw, 120vw' })
+  : null;
+---
+
+<!doctype html>
+<html lang="zh-Hant" data-type="place" data-radius="sharp" data-buttons="arrow" data-motion>
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <title>{title}</title>
+    <meta name="description" content={desc} />
+    {noindex && <meta name="robots" content="noindex, follow" />}
+    <meta property="og:type" content="website" />
+    <meta property="og:title" content={title} />
+    <meta property="og:description" content={desc} />
+    {!noindex && <meta property="og:url" content={canonical} />}
+    <meta property="og:image" content={shareImage} />
+    <meta property="og:image:width" content="1200" />
+    <meta property="og:image:height" content="630" />
+    <meta property="og:image:alt" content={`${settings.site_title}：寺院外觀`} />
+    <meta name="twitter:card" content="summary_large_image" />
+    <meta name="twitter:image" content={shareImage} />
+    <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
+    <meta name="theme-color" content="#f3ece0" />
+    {!noindex && <link rel="canonical" href={canonical} />}
+    <meta name="site-kind" content="other" />
+    <meta name="page-type" content="place" />
+    <meta name="page-kind" content="place" />
+
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      href="https://fonts.googleapis.com/css2?family=Zilla+Slab:wght@400;500&family=Noto+Serif+TC:wght@400&family=Noto+Sans+TC:wght@400;500&display=swap"
+      rel="stylesheet"
+    />
+    <link rel="stylesheet" href="/assets/system.css" />
+    <link rel="stylesheet" href="/assets/ui/cards.css" />
+    <link rel="stylesheet" href="/assets/motion/motion.css" />
+    <link rel="stylesheet" href="/assets/layout/layout.css" />
+    <link rel="stylesheet" href="/assets/icons/icon.css" />
+    <link rel="stylesheet" href="/assets/site.css" />
+    <!-- 本頁的色票與字體：一定要在 system.css 之後，才蓋得過 kit 的預設 -->
+    <link rel="stylesheet" href="/assets/palette.css" />
+    <style is:global>
+      /* the face's own rhythm: Chinese lines need a little more air than the Latin default */
+      h1,
+      h2,
+      h3 {
+        line-height: 1.35;
+      }
+      .hero--place h1 {
+        line-height: 1.24;
+      }
+      /* the headline runs the whole column, so a long h1 keeps to two rows instead of four; the
+         lead and the button stay in the right half under it */
+      @media (min-width: 1024px) {
+        :is(.hero--place, :root[data-type='place'] .hero--photo) .hero__text > h1 {
+          grid-column: 1 / -1;
+          grid-row: 1;
+        }
+        :is(.hero--place, :root[data-type='place'] .hero--photo) .hero__text > p {
+          max-width: 34em;
+        }
+      }
+      /* the address moment: the district set large under the visit's h2, on the left line.
+         Its rule is drawn by text-decoration, not the motion layer's gradient background, so the
+         wide line is not read as a band inside the section */
+      .type-moment {
+        margin: 8px 0 40px;
+      }
+      .type-moment a {
+        display: block;
+        color: var(--ink);
+        font: 400 clamp(40px, 5.4vw, 82px)/1.06 var(--font-display);
+        letter-spacing: -0.025em;
+      }
+      /* :is(...) keeps the same (0,3,x) weight as the motion layer's link rule, which would
+         otherwise re-add its two gradient layers and read as a band */
+      html:not([data-motion='off']) .wrap p.type-moment a {
+        background-image: none;
+        background-size: 0 0;
+        padding-bottom: 0;
+        text-decoration: underline;
+        text-decoration-color: var(--p-gold);
+        text-decoration-thickness: 6px;
+        text-underline-offset: 14px;
+      }
+      .type-moment a:hover {
+        text-decoration-thickness: 10px;
+        text-underline-offset: 14px;
+      }
+      /* a longer sentence (the contact page's lead names the street and the walk from the station):
+         a smaller step of the same face, so it holds one or two rows instead of a wall of type.
+         A wrapped link draws the rule under every row, so the rows stand further apart than the ink
+         needs and the rule sits close in: it clears the glyphs of the row below */
+      .type-moment--long a {
+        font-size: clamp(26px, 3.6vw, 56px);
+        line-height: 1.65;
+        letter-spacing: -0.015em;
+      }
+      html:not([data-motion='off']) .wrap p.type-moment--long a {
+        text-decoration-thickness: 3px;
+        text-underline-offset: 5px;
+      }
+      .type-moment--long a:hover {
+        text-decoration-thickness: 5px;
+        text-underline-offset: 5px;
+      }
+      /* the label of a row group carries the gold */
+      .t-label {
+        color: var(--p-gold-ink);
+      }
+      /* a heavy ground: the gold reads as the light it is, and a hairline of it rules the section */
+      .ground-inverse .t-label {
+        color: var(--p-inv-accent);
+      }
+      .ground-inverse .section-head::before {
+        background: var(--p-inv-accent);
+      }
+      .ground-inverse .type-moment a {
+        text-decoration-color: var(--p-inv-accent);
+      }
+      .ground-inverse .visit {
+        border-top-color: var(--p-inv-accent);
+      }
+      .ground-inverse .pl-photo > img,
+      .ground-inverse .develop > img {
+        outline: 1px solid color-mix(in oklab, var(--p-inv-ink) 18%, transparent);
+        outline-offset: -1px;
+      }
+      /* the photographs keep their own colour on the maroon: no grade of the ground's */
+      .ground-inverse .rows > li {
+        border-bottom-color: color-mix(in oklab, var(--p-inv-ink) 22%, transparent);
+      }
+      /* the visit and signup grids take the screen under the head, their photograph to the foot */
+      #visit .grid,
+      #signup .grid {
+        flex: 1 1 0;
+        min-height: 0;
+      }
+      /* the visit panel on the surface: its words keep a gutter off the box's edges */
+      .visit {
+        background: var(--surface);
+        border-top: 4px solid var(--p-gold);
+        padding: 32px 28px;
+      }
+      /* 社群圖示是深色的官方檔：在藏紅頁尾、品牌帶這類深色地上放成淺色圓底，圖示才看得見 */
+      :is(.ground-brand, .ground-inverse) .socials a {
+        background: var(--p-bg);
+        border-color: transparent;
+        color: var(--p-ink);
+      }
+      :is(.ground-brand, .ground-inverse) .socials a:hover {
+        background: #fff;
+      }
+      .visit__cols {
+        align-items: start;
+      }
+      /* the panel sits in a six-column cell: until 1440 the two columns stack and the padding
+         narrows, so the address — an email address is one long token that cannot break — never
+         runs into the hours beside it */
+      .visit__address {
+        overflow-wrap: anywhere;
+      }
+      /* the email is a utility line inside the 20px address, set small enough to stay on one line */
+      .visit__address a {
+        font-family: var(--font-mono);
+        font-size: var(--t-body);
+        letter-spacing: 0;
+      }
+      /* 社群那一段：與上面的規則列隔開，圖示一排在左線 */
+      .visit__socials {
+        margin-top: var(--s-5);
+        display: grid;
+        gap: var(--s-3);
+      }
+      /* the visit rows take .rows' bottom rule, not their own top one as well */
+      #visit .visit__rows > li {
+        border-top: 0;
+      }
+      @media (max-width: 1439px) {
+        .visit__cols {
+          grid-template-columns: minmax(0, 1fr);
+        }
+        .visit {
+          padding: 32px 20px;
+        }
+        /* the panel is only half the row here: the label sits over its value, or the narrow name
+           column squeezes the label to a glyph a line */
+        #visit .visit__rows > li {
+          grid-template-columns: minmax(0, 1fr);
+          padding-block: var(--s-2);
+        }
+        #visit .visit__rows .rows__value {
+          grid-column: 1;
+          grid-row: auto;
+          max-width: none;
+          text-align: left;
+          white-space: normal;
+        }
+      }
+      /* wide: the address takes what it needs, the hours keep their own width */
+      @media (min-width: 1440px) {
+        .visit__cols {
+          grid-template-columns: minmax(0, 1fr) auto;
+        }
+      }
+      /* a dl carries a 1em top margin: the hours would open 16px under the address beside them */
+      .hours {
+        margin-block: 0;
+      }
+      /* the programme band: the two photographs run down the band's right, to its foot, so the
+         heavy ground is picture and not empty maroon */
+      #programme .grid {
+        flex: 1 1 0;
+        min-height: 0;
+        align-items: stretch;
+      }
+      /* the two lists sit side by side on the left, a pair of photographs stacked on the right:
+         the band is picture and words, not empty maroon */
+      /* the two lists sit side by side on the left, a pair of photographs stacked on the right:
+         the band is picture and words, not empty maroon */
+      .programme-lists {
+        display: grid;
+        gap: 0 var(--gutter);
+        align-items: stretch;
+      }
+      /* each list runs the band's height, one line per row, so the words and the pictures end together */
+      .programme-lists > div {
+        display: flex;
+        flex-direction: column;
+        min-height: 0;
+      }
+      #programme .rows > li {
+        align-items: center;
+        padding-block: 1.1rem;
+      }
+      .programme-photos {
+        display: grid;
+        grid-template-rows: repeat(2, minmax(0, 1fr));
+        gap: 2px;
+        min-height: 0;
+      }
+      #programme .develop,
+      #programme .offer-photo {
+        display: flex;
+        margin: 0;
+        min-height: 0;
+        overflow: hidden;
+      }
+      #programme .develop > img,
+      #programme .offer-photo > img {
+        width: 100%;
+        height: 100%;
+        aspect-ratio: auto;
+        object-fit: cover;
+      }
+      /* picture-develops: one photograph, at least half the wrap */
+      .develop {
+        margin: 0;
+        overflow: hidden;
+      }
+      .develop > img {
+        display: block;
+        width: 100%;
+        aspect-ratio: 4 / 5;
+        object-fit: cover;
+      }
+      /* inside the band the pictures take the band's height instead */
+      #programme .develop > img {
+        aspect-ratio: auto;
+      }
+      /* a row of news stops at the line, dates in tabular figures */
+      .news-row {
+        display: grid;
+        grid-template-columns: 120px minmax(0, 1fr);
+        gap: 24px;
+        align-items: baseline;
+        padding: 20px 0;
+        border-bottom: 1px solid var(--line);
+      }
+      .news-row:first-of-type {
+        border-top: 1px solid var(--line);
+      }
+      /* the inner pages' head is the first screen, words on the left half only */
+      .hero--head {
+        --photo: 0px;
+      }
+      .hero--head h1 {
+        font-size: var(--t-h1);
+        max-width: 16ch;
+      }
+      .hero--head .btn-row {
+        margin-top: 32px;
+      }
+      /* 內頁的節奏：一段換一段的留白太大，內容又短，一屏的下面半截是空的，看起來像頁尾。
+         內頁是給人讀的，所以段落取自己內容的高度（照片照樣撐得住），內距也收一半；
+         下一段的標題於是永遠貼在折線下，那半行字就是「還有下文」的暗示。首頁不受影響。 */
+      html:has(> body > main > :is(.hero--head, .page-top)) {
+        --inner-pad: clamp(36px, 4svh, 56px);
+      }
+      html:has(> body > main > :is(.hero--head, .page-top))
+        main
+        > section:not(.hero, .hero--head, .page-top) {
+        height: auto;
+        min-height: 0;
+        --h: 1;
+        padding-block: var(--inner-pad);
+      }
+      /* 手機與收尾段也一樣：不為湊滿螢幕而留白（system.css 的 min-height 在這之後，
+         所以要用一樣或更高的權重蓋掉） */
+      @media (max-width: 639px) {
+        html:has(> body > main > :is(.hero--head, .page-top))
+          :is(main > section:not(.hero, .hero--head, .page-top), footer.closing) {
+          height: auto;
+          min-height: 0;
+        }
+      }
+      /* 內頁的頁尾收尾段（還有想問的就寫信）：文字加一張帶狀照片，一樣不撐滿螢幕；
+         手機的固定操作列只在整個頁面的最後讓開一次 */
+      html:has(> body > main > :is(.hero--head, .page-top)) footer.closing {
+        height: auto;
+        min-height: 0;
+        padding-block: var(--inner-pad) calc(var(--inner-pad) + var(--bar));
+      }
+      /* 內頁的段落沒有固定高度，取 1fr 的格子會塌成 0，內容整個疊到下一段身上；
+         改成依內容的高度，照片用自己的比例撐開 */
+      html:has(> body > main > :is(.hero--head, .page-top))
+        main
+        :is(#visit, #signup)
+        :is(.grid, .fill) {
+        flex: 0 0 auto;
+        min-height: 0;
+      }
+      /* 只有一句話或一個按鈕的收尾段：再收一次，不讓它獨占一屏的空地 */
+      html:has(> body > main > :is(.hero--head, .page-top)) main > section.section--short {
+        --inner-pad: clamp(28px, 3.2svh, 44px);
+      }
+      /* 頁頭也讓出底部：title 加一兩行話撐不滿一屏，一屏的空地會把下面的內容推走
+         （about 的第一屏自己算高度，排除） */
+      html:has(> body > main > :is(.hero--head, .page-top)) main > .hero--head:not(.story-hero) {
+        height: auto;
+        min-height: 0;
+        padding-bottom: calc(var(--s-7) + var(--bar));
+      }
+      /* the legal row: the year on the left edge, the links in one run */
+      .footer__legal p {
+        margin: 0;
+      }
+      .footer__legal-links {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 8px 24px;
+      }
+      /* the gallery wall: squares from line to line */
+      .wall {
+        display: grid;
+        grid-template-columns: repeat(4, minmax(0, 1fr));
+        /* a video tile is 2×2; dense packing keeps it from punching a hole */
+        grid-auto-flow: dense;
+        gap: 2px;
+      }
+      .wall img {
+        display: block;
+        width: 100%;
+        height: 100%;
+        aspect-ratio: 1;
+        object-fit: cover;
+      }
+      /* a trio of photographs: one height for the row, whatever the column widths */
+      .trio {
+        align-items: stretch;
+      }
+      .trio > .pl-photo {
+        height: var(--trio-h, 420px);
+      }
+      .trio > .pl-photo > img {
+        width: 100%;
+        height: 100%;
+        aspect-ratio: auto;
+        border-radius: var(--r-lg);
+      }
+      /* the trio takes the screen under the head, its photographs down to the section's foot */
+      #place .grid.trio {
+        flex: 1 1 0;
+        min-height: 0;
+      }
+      .trio > .pl-photo {
+        height: auto;
+        min-height: 200px;
+      }
+      /* the signup photograph runs the section's height, so the screen is picture, not air */
+      .signup-photo {
+        align-self: stretch;
+        height: 100%;
+      }
+      .signup-photo > img {
+        width: 100%;
+        height: 100%;
+        aspect-ratio: auto;
+        object-fit: cover;
+      }
+      /* a section's last row ends without a rule: air, not a line, parts it from the next section */
+      .rows > li:last-child {
+        border-bottom: 0;
+      }
+      /* under 1024 the page is a phone's stack: the space trio goes (its photographs sit in the
+         gallery), the signup keeps only its words, and each section stays one screen */
+      @media (max-width: 1023px) {
+        #place,
+        #signup .rows {
+          display: none;
+        }
+        .trio > .pl-photo {
+          grid-column: auto / span 6;
+          height: 240px;
+        }
+        /* the signup keeps its photograph, under the words and one row high */
+        .signup-photo {
+          grid-column: auto / span 12;
+          height: 240px;
+        }
+        .signup-photo > img {
+          width: 100%;
+          height: 100%;
+          aspect-ratio: auto;
+          object-fit: cover;
+        }
+        /* the tasks keep the left half in two columns, the pair of photographs takes the right */
+        .programme-lists,
+        .programme-photos {
+          grid-column: auto / span 6;
+        }
+        /* the visit is one screen here: the panel and its photograph side by side, shorter frames */
+        #visit .grid {
+          display: grid;
+          grid-template-columns: minmax(0, 1fr) minmax(0, 0.75fr);
+          flex: 1 1 0;
+          min-height: 0;
+          gap: 32px;
+        }
+        #visit .grid > * {
+          grid-column: auto;
+          width: auto;
+        }
+        #visit .pl-photo {
+          height: auto;
+          min-height: 260px;
+        }
+        #visit .pl-photo > img {
+          width: 100%;
+          height: 100%;
+          aspect-ratio: auto;
+          object-fit: cover;
+        }
+        /* the signup is words, then its photograph down to the section's foot: no dead air above
+           the closing section */
+        #signup .grid {
+          display: flex;
+          flex-direction: column;
+          flex: 1 1 0;
+          min-height: 0;
+          gap: 32px;
+        }
+        #signup .grid > * {
+          grid-column: auto;
+          width: 100%;
+        }
+        #signup .signup-photo {
+          flex: 1 1 0;
+          height: auto;
+          min-height: 220px;
+        }
+        /* the closing keeps its one screen: the head, its picture, then the links */
+        footer.closing > .wrap {
+          row-gap: var(--s-6);
+        }
+        .closing__cta {
+          gap: var(--s-4);
+        }
+      }
+      @media (max-width: 1023px) and (min-width: 640px) {
+        .programme-lists {
+          gap: 0 var(--gutter);
+        }
+      }
+      /* a section whose stacked content needs two screens says so; --hm is the phone's own count */
+      .section.tall-band {
+        --h: 2;
+      }
+      .section.tall-phone {
+        --hm: 2;
+      }
+      @media (min-width: 1440px) {
+        .section.tall-band {
+          --h: 1;
+        }
+      }
+      @media (max-width: 639px) {
+        .section.tall-band {
+          --h: 1;
+        }
+        /* a phone has no hover and no strip: the hero ends at the fold so it is the first screen alone */
+        main > .hero--place:has(> .hero__bg[data-phone-fill]) {
+          min-height: 100svh;
+        }
+        /* an inner page's head is words only: a phone does not want a screen of empty ground under
+           them, so the head ends with its words and the next section's own 96px opens the fold */
+        main > .hero--head {
+          height: auto;
+          min-height: auto;
+          padding-bottom: var(--hpadb);
+        }
+        main > .hero--head > .wrap {
+          height: auto;
+        }
+        /* the programme is words first and one photograph under them: two 158px halves squeeze
+           a list to a character a line, so the lists take the row and the band takes two screens
+           instead of crushing both into one */
+        #programme {
+          --hm: 2;
+        }
+        /* the band no longer has a definite height to divide, so the grid takes its own content */
+        #programme .grid {
+          flex: 1 1 0;
+          min-height: 0;
+        }
+        /* the two lists run one under the other: in halves a title wraps to two lines and a row
+           to a third of a screen */
+        .programme-lists {
+          grid-template-columns: minmax(0, 1fr);
+          gap: 32px 0;
+        }
+        .programme-lists,
+        .programme-photos {
+          grid-column: auto / span 12;
+        }
+        .programme-photos {
+          height: 200px;
+        }
+        /* the visit panel carries the phone's screen on its own: the address moment above it shrinks,
+           the photograph goes, and the house rules stay in full */
+        .type-moment {
+          margin: 4px 0 20px;
+        }
+        /* a phone sets the address at 44px, where two rows are likely: the rows stand apart enough
+           for the rule under one of them to clear the next */
+        .type-moment a {
+          font-size: 44px;
+          line-height: 1.4;
+        }
+        html:not([data-motion='off']) .wrap p.type-moment a {
+          text-decoration-thickness: 3px;
+          text-underline-offset: 6px;
+        }
+        .type-moment a:hover {
+          text-decoration-thickness: 5px;
+          text-underline-offset: 6px;
+        }
+        .type-moment--long a {
+          font-size: 26px;
+          line-height: 1.75;
+        }
+        /* the visit carries two phone screens: the address and the panel, then the photograph down to
+           the section's foot, so the screen is a picture and not an empty band */
+        #visit {
+          --hm: 2;
+        }
+        #visit .grid {
+          display: flex;
+          flex-direction: column;
+          gap: 28px;
+          flex: 1 1 0;
+          min-height: 0;
+        }
+        #visit .grid > *,
+        #signup .grid > * {
+          grid-column: auto;
+          width: 100%;
+        }
+        /* the visit keeps one photograph filling the second screen */
+        #visit .pl-photo {
+          position: relative;
+          flex: 1 1 0;
+          height: auto;
+          min-height: 300px;
+          overflow: hidden;
+        }
+        #visit .pl-photo > img {
+          position: absolute;
+          inset: 0;
+          width: 100%;
+          height: 100%;
+          max-width: none;
+          max-height: none;
+          aspect-ratio: auto;
+          object-fit: cover;
+        }
+        /* the signup keeps its words, then one photograph down to the section's foot */
+        #signup .grid {
+          display: flex;
+          flex-direction: column;
+          gap: 28px;
+          flex: 1 1 0;
+          min-height: 0;
+        }
+        #signup .signup-photo {
+          position: relative;
+          flex: 1 1 0;
+          height: auto;
+          min-height: 260px;
+          overflow: hidden;
+        }
+        #signup .signup-photo > img {
+          position: absolute;
+          inset: 0;
+          width: 100%;
+          height: 100%;
+          max-width: none;
+          max-height: none;
+          aspect-ratio: auto;
+          object-fit: cover;
+        }
+        #visit .visit {
+          padding: 24px 20px;
+        }
+        /* two rows a group is enough for a thumb's screen; one photograph under the lists keeps the
+           band a picture, not a wall of maroon */
+        #programme .rows li:nth-child(4),
+        #programme .offer-photo {
+          display: none;
+        }
+        #programme .programme-photos {
+          grid-template-rows: 1fr;
+          height: auto;
+          min-height: 240px;
+          flex: 1 1 0;
+        }
+        #programme .develop > img {
+          aspect-ratio: auto;
+          height: 100%;
+        }
+        /* the lists do not stretch to the band here: the photograph takes the slack instead */
+        #programme .programme-lists > div {
+          flex: 0 0 auto;
+        }
+        #programme .develop > img {
+          aspect-ratio: auto;
+        }
+        /* on a phone the hero's words sit on the fold, not under a band of picture */
+        .hero--place .hero-text {
+          align-items: end;
+        }
+      }
+      @media (max-width: 639px) {
+        .wall {
+          grid-template-columns: repeat(2, minmax(0, 1fr));
+        }
+      }
+    </style>
+    <script>
+      document.documentElement.classList.add('m-enter');
+      setTimeout(() => document.documentElement.classList.add('m-enter-done'), 700);
+    </script>
+    <script is:inline>
+      // A page change is a view transition (motion.css): the type sets the direction. Nav order
+      // reads forward down the menu; a page outside it falls back to history (a back/forward move
+      // is backward). The hero entrance would double the slide, so the hero stands as written.
+      (() => {
+        const order = [
+          '/',
+          '/about/',
+          '/schedule/',
+          '/news/',
+          '/gallery/',
+          '/support/',
+          '/library/',
+          '/contact/',
+        ];
+        const at = (url) => order.indexOf(new URL(url).pathname);
+        addEventListener('pagereveal', (e) => {
+          const vt = e.viewTransition;
+          if (!vt?.types) return;
+          const html = document.documentElement;
+          html.classList.add('m-vt');
+          document
+            .querySelector('.hero[data-enter]')
+            ?.classList.add('is-entering', 'is-entered', 'is-still');
+          // A link that asked for a place on the page (about → #programme) is a jump, not a page
+          // step: the page is already scrolled to the section, so the motion is vertical — the old
+          // page lifts away, the new one rides up — instead of the lateral travel of a page step.
+          const jump = location.hash.length > 1;
+          if (jump) {
+            html.classList.add('m-jump');
+            vt.finished.finally(() => html.classList.remove('m-jump'));
+          }
+          const nav = window.navigation?.activation;
+          let type = 'forward';
+          if (nav?.from) {
+            const from = at(nav.from.url);
+            const to = at(location.href);
+            type =
+              from > -1 && to > -1
+                ? to > from
+                  ? 'forward'
+                  : 'backward'
+                : nav.navigationType === 'traverse'
+                  ? 'backward'
+                  : 'forward';
+          } else if (nav?.navigationType === 'traverse') {
+            type = 'backward';
+          }
+          vt.types.add(jump ? 'jump' : type);
+        });
+      })();
+    </script>
+    {band && <link rel="stylesheet" href="/assets/moments/picture-develops/moment.css" />}
+  </head>
+  <body>
+    <header class="nav">
+      <div class="wrap nav__bar">
+        <a class="skip-link" href="#top">跳到內容</a>
+        <a class="nav__logo" href="/"
+          ><span class="mark" data-mark="dots" aria-hidden="true"></span>雪謙台灣</a
+        >
+        <nav class="nav__links" aria-label="主要選單">
+          {
+            nav.map((n) => (
+              <div class="nav__item">
+                <a
+                  class="nav__link"
+                  href={n.href}
+                  aria-current={current === n.key ? 'page' : undefined}
+                >
+                  {n.label}
+                </a>
+              </div>
+            ))
+          }
+        </nav>
+        <div class="nav__actions">
+          <a class="btn btn--primary" href={settings.cta.href}>{settings.cta.label}</a>
+        </div>
+        <button class="nav__toggle" type="button" aria-expanded="false" aria-label="選單">
+          <svg width="18" height="18" viewBox="0 0 18 18" aria-hidden="true">
+            <path
+              d="M2 5h14M2 13h14"
+              stroke="currentColor"
+              stroke-width="1.6"
+              stroke-linecap="round"></path>
+          </svg>
+        </button>
+      </div>
+    </header>
+
+    <main id="top">
+      <slot />
+    </main>
+
+    <footer
+      class:list={['footer', 'closing', band && 'ground-brand']}
+      id="contact"
+      aria-labelledby={close.head ? 'close-h' : undefined}
+      aria-label={close.head ? undefined : '聯絡資訊'}
+    >
+      <div class="wrap">
+        {
+          close.head && (
+            <div class="closing__cta close--photo">
+              <div class="section-head--split">
+                <div>
+                  <h2 id="close-h">{close.head}</h2>
+                  {close.line && <p class="t-lead">{close.line}</p>}
+                </div>
+                <a class="btn btn--primary" href={close.href}>
+                  {close.action}
+                  <svg class="m-arrow" viewBox="0 0 12 12" aria-hidden="true">
+                    <path class="m-arrow__stem" d="M1 6h8" />
+                    <path class="m-arrow__head" d="M4.5 2.5 8 6l-3.5 3.5" />
+                  </svg>
+                </a>
+              </div>
+              {close.image && closePhoto && (
+                <div class="close__media">
+                  <img {...closePhoto} style={`--pos: ${close.image.pos ?? '50% 50%'}`} />
+                </div>
+              )}
+            </div>
+          )
+        }
+        <div class="closing__links">
+          <div class="grid">
+            <div class="span-6 stack-4">
+              <a class="nav__logo" href="/"
+                ><span class="mark" data-mark="dots" aria-hidden="true"></span>雪謙台灣</a
+              >
+              <address class="footer__address">
+                {settings.org_name}<br />
+                {
+                  settings.address_lines.map((line, i) => (
+                    <>
+                      {line}
+                      {i < settings.address_lines.length - 1 && <br />}
+                    </>
+                  ))
+                }
+              </address>
+              <p>
+                <a class="link" href={`mailto:${settings.contact_email}`}
+                  >{settings.contact_email}</a
+                >
+              </p>
+              <p>
+                <a class="link" href={mapLinkFor(settings)} target="_blank" rel="noopener"
+                  >取得交通指引</a
+                >
+              </p>
+              <Socials links={settings.social} />
+            </div>
+            <div class="span-6 start-7 stack-4">
+              <h3>開放時間</h3>
+              <p class="t-small" data-open-now></p>
+              <dl class="hours" data-tz="Asia/Taipei">
+                {
+                  settings.hours.map((row) => (
+                    <>
+                      <dt data-days={row.attr}>{row.days}</dt>
+                      <dd>{row.text}</dd>
+                    </>
+                  ))
+                }
+              </dl>
+            </div>
+          </div>
+          {
+            close.head && (
+              <div class="footer__legal">
+                <p>© {year} 雪謙台灣</p>
+                <p class="footer__legal-links">
+                  <a href="/privacy/">隱私</a>
+                  <a href="/terms/">條款</a>
+                </p>
+              </div>
+            )
+          }
+        </div>
+        {
+          !close.head && (
+            <div class="footer__legal">
+              <p>© {year} 雪謙台灣</p>
+              <p class="footer__legal-links">
+                <a href="/privacy/">隱私</a>
+                <a href="/terms/">條款</a>
+              </p>
+            </div>
+          )
+        }
+      </div>
+    </footer>
+
+    <nav class="actionbar" aria-label="快速動作">
+      <a class="btn btn--primary" href={settings.cta.href}>{settings.cta.label}</a>
+    </nav>
+
+    <script type="module" src="/assets/system.js"></script>
+    <script type="module" src="/assets/site.js"></script>
+    <script type="module" src="/assets/motion/motion.js"></script>
+    <script type="module" src="/assets/layout/layout.js"></script>
+    {band && <script type="module" src="/assets/moments/moments.js" />}
+  </body>
+</html>

@@ -26,5 +26,5 @@ npx wrangler secret put GITHUB_CLIENT_SECRET
 
 ## 注意
 
-- `SITE_URL` 同時供 Astro 產生 canonical URL，正式環境必須是實際網域。
+- `SITE_URL` 同時供 Astro 產生 canonical 與 `og:image` 的絕對網址，**建置時**就必須是實際網域：Workers Builds 要放在 build variables，本機可留空（退回 `http://localhost:4321`）。
 - 輪替 secret 後需重新部署才會生效。

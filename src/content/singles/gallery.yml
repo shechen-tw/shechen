@@ -1,0 +1,19 @@
+kind: listing
+title: 相簿及影音：佛堂、法會與誦經
+description: 中心的活動相簿，依活動分冊：法會、閉關、譯經與日常。
+heading: 相簿及影音
+intro: 一冊一個活動，依日期排列。都由志工拍，沒有擺拍，也不修圖。
+head: 來佛堂看看
+line: 週三至週日開放，拍照可以，法會進行中請關靜音。
+image:
+  src: /uploads/assembly-hall.jpg
+  alt: 僧眾坐在佛堂裡誦經
+  pos: 50% 45%
+videoHeading: 佛堂與書庫
+videoLead: 從電梯口走到書庫，一天裡的光線。
+videoPhoto:
+  src: /uploads/monk-chanting.jpg
+  alt: 僧人在佛龕前合掌誦經，供桌上點著成排小燈
+  pos: 50% 45%
+albumsHeading: ''
+albumsLead: 點一冊看當天的全部照片與影片。

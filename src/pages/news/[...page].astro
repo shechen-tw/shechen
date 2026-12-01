@@ -1,0 +1,255 @@
+---
+import type { GetStaticPaths, Page } from 'astro';
+import type { CollectionEntry } from 'astro:content';
+import Base from '../../layouts/Base.astro';
+import { getCollection } from 'astro:content';
+import { byDateDesc } from '../../lib/cms';
+import { shortDate } from '../../lib/date';
+import { getAside } from '../../lib/aside';
+
+export const getStaticPaths: GetStaticPaths = async ({ paginate }) => {
+  const items = byDateDesc(await getCollection('news'));
+  // 列表每頁 10 則，其餘往 /news/2/、/news/3/……分頁；Astro 的 paginate 產生 /news/、/news/2/……
+  return paginate(items, { pageSize: 10 });
+};
+
+const { page } = Astro.props as { page: Page<CollectionEntry<'news'>> };
+const items = page.data;
+const aside = await getAside('news');
+
+const title = page.currentPage > 1 ? `${aside.title}（第 ${page.currentPage} 頁）` : aside.title;
+const pageHref = (n: number) => (n === 1 ? '/news/' : `/news/${n}/`);
+// Astro 的 page.url 不帶結尾斜線，本站其餘連結都帶，補回去
+const slashed = (url?: string) => url?.replace(/\/?$/, '/');
+---
+
+<Base title={title} desc={aside.description} current="news" close={aside}>
+  <section class="section page-top" aria-labelledby="page-h">
+    <div class="wrap">
+      <div class="page-head">
+        <h1 id="page-h">{aside.heading}</h1>
+        <p>{aside.intro}</p>
+      </div>
+      {
+        items.length ? (
+          <ol class="news-list">
+            {items.map((item) => (
+              <li>
+                <a class="news-row" href={`/news/${item.id.replace(/\.md$/, '')}/`}>
+                  <span class="news-row__meta">
+                    <time class="news-row__date" datetime={item.data.date}>
+                      {shortDate(item.data.date)}
+                    </time>
+                    <span class="news-row__group">{item.data.group}</span>
+                  </span>
+                  <span class="news-row__text">
+                    <span class="news-row__title">{item.data.title}</span>
+                    <span class="news-row__sum">{item.data.summary}</span>
+                  </span>
+                </a>
+              </li>
+            ))}
+          </ol>
+        ) : (
+          <p class="t-small muted">目前沒有公告。</p>
+        )
+      }
+      {
+        page.lastPage > 1 && (
+          <nav class="news-pager" aria-label="消息分頁">
+            {page.url.prev ? (
+              <a class="news-pager__step" href={slashed(page.url.prev)} rel="prev">
+                ← 較新
+              </a>
+            ) : (
+              <span class="news-pager__step is-off">← 較新</span>
+            )}
+            <ol class="news-pager__pages">
+              {Array.from({ length: page.lastPage }, (_, i) => i + 1).map((n) => (
+                <li>
+                  {n === page.currentPage ? (
+                    <span class="news-pager__page is-current" aria-current="page">
+                      {n}
+                    </span>
+                  ) : (
+                    <a class="news-pager__page" href={pageHref(n)}>
+                      {n}
+                    </a>
+                  )}
+                </li>
+              ))}
+            </ol>
+            {page.url.next ? (
+              <a class="news-pager__step" href={slashed(page.url.next)} rel="next">
+                較舊 →
+              </a>
+            ) : (
+              <span class="news-pager__step is-off">較舊 →</span>
+            )}
+          </nav>
+        )
+      }
+    </div>
+  </section>
+</Base>
+
+<style>
+  /* 第一屏就是消息：標題只做頁眉（system.css 的 page-top／page-head），清單緊接著 */
+  .news-list {
+    list-style: none;
+    margin: 0;
+    padding: 0;
+  }
+  /* 一則消息一列：日期與組別在窄欄、標題與一行摘要；線拉滿整版，讀起來是一張表 */
+  .news-row {
+    display: grid;
+    grid-template-columns: 5.5rem minmax(0, 1fr);
+    gap: var(--s-5);
+    align-items: start;
+    padding-block: var(--s-5);
+    border-bottom: 1px solid var(--line);
+    color: inherit;
+    text-decoration: none;
+  }
+  .news-row__meta {
+    display: grid;
+    gap: var(--s-1);
+    justify-items: start;
+  }
+  .news-row__date {
+    font-family: var(--font-display);
+    font-size: var(--t-small);
+    line-height: 1.5;
+    font-variant-numeric: tabular-nums;
+    color: var(--muted);
+    transition: color var(--dur) var(--ease);
+  }
+  .news-row__group {
+    font-size: var(--t-label);
+    line-height: 1.4;
+    white-space: nowrap;
+    color: var(--p-gold-ink);
+  }
+  .news-row__text {
+    display: grid;
+    gap: var(--s-1);
+    max-width: 40em;
+  }
+  .news-row__title {
+    font-size: var(--t-card);
+    font-weight: 500;
+    line-height: 1.4;
+  }
+  .news-row__sum {
+    font-size: var(--t-small);
+    line-height: 1.6;
+    color: var(--muted);
+  }
+  .news-row:hover .news-row__title {
+    text-decoration: underline;
+    text-decoration-color: var(--line-strong);
+    text-underline-offset: 4px;
+  }
+  .news-row:hover .news-row__date {
+    color: var(--ink);
+  }
+  .news-row:focus-visible {
+    outline: 2px solid var(--p-accent);
+    outline-offset: 6px;
+  }
+  /* 手機：日期與組別同一行，標題與摘要整行在下面 */
+  @media (max-width: 639px) {
+    .news-row {
+      grid-template-columns: minmax(0, 1fr);
+      gap: var(--s-1);
+      padding-block: var(--s-4);
+    }
+    .news-row__meta {
+      display: flex;
+      align-items: baseline;
+      gap: var(--s-3);
+    }
+  }
+
+  /* 分頁：清單尾端的另一條線，較新／較舊在兩端，頁碼在中間 */
+  .news-pager {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: var(--s-3) var(--s-5);
+    margin-top: var(--s-7);
+    padding-top: var(--s-5);
+    border-top: 1px solid var(--line-strong);
+  }
+  .news-pager__step {
+    font-size: var(--t-small);
+    color: var(--ink);
+    text-decoration: none;
+  }
+  .news-pager__step:hover {
+    text-decoration: underline;
+    text-decoration-color: var(--line-strong);
+    text-underline-offset: 4px;
+  }
+  .news-pager__step.is-off {
+    color: var(--muted);
+  }
+  .news-pager__pages {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--s-1);
+    list-style: none;
+    margin: 0;
+    padding: 0;
+  }
+  .news-pager__page {
+    display: grid;
+    place-items: center;
+    min-width: 2.25rem;
+    height: 2.25rem;
+    padding-inline: var(--s-2);
+    border: 1px solid transparent;
+    font-family: var(--font-display);
+    font-size: var(--t-small);
+    font-variant-numeric: tabular-nums;
+    color: var(--muted);
+    text-decoration: none;
+    transition:
+      color var(--dur) var(--ease),
+      border-color var(--dur) var(--ease);
+  }
+  .news-pager__page:hover {
+    color: var(--ink);
+    border-color: var(--line-strong);
+  }
+  .news-pager__page.is-current {
+    color: var(--ink);
+    border-color: var(--line-strong);
+  }
+  .news-pager__step:focus-visible,
+  .news-pager__page:focus-visible {
+    outline: 2px solid var(--p-accent);
+    outline-offset: 3px;
+  }
+  /* 手機：兩端各佔一半，頁碼整行在中間 */
+  @media (max-width: 639px) {
+    .news-pager {
+      justify-content: stretch;
+    }
+    .news-pager__pages {
+      order: -1;
+      width: 100%;
+      justify-content: center;
+    }
+    .news-pager__step {
+      flex: 1;
+      min-height: 44px;
+      display: flex;
+      align-items: center;
+    }
+    .news-pager__step:last-child {
+      justify-content: flex-end;
+    }
+  }
+</style>

@@ -1,0 +1,211 @@
+---
+import Base from '../layouts/Base.astro';
+import Rows from '../components/Rows.astro';
+import { getCollection } from 'astro:content';
+import { byOrder } from '../lib/cms';
+import { imageProps } from '../lib/img';
+import { getAside } from '../lib/aside';
+
+const close = await getAside('support');
+const tiers = byOrder(await getCollection('tiers')).map((entry) => ({
+  ...entry,
+  photo: imageProps(entry.data.image.src, entry.data.image.alt, {
+    sizes: '(max-width: 1023px) 100vw, 38vw',
+  }),
+}));
+const finance = (await getCollection('finance')).sort((a, b) =>
+  b.data.year.localeCompare(a.data.year),
+)[0];
+
+// 張數自己算，動了 tiers 不必回頭改標題；要換說法就在後台覆寫。
+const tiersHeading = close.tiersHeading || `${tiers.length} 項計畫`;
+const ledgerPhoto = close.ledgerPhoto
+  ? imageProps(close.ledgerPhoto.src, close.ledgerPhoto.alt, {
+      sizes: '(max-width: 1023px) 100vw, 45vw',
+      pos: close.ledgerPhoto.pos,
+    })
+  : null;
+---
+
+<Base title={close.title} desc={close.description} current="support" close={close}>
+  <section class="section page-top" aria-labelledby="page-h">
+    <div class="wrap">
+      <div class="page-head">
+        <h1 id="page-h">{close.heading}</h1>
+        <p>{close.intro}</p>
+      </div>
+    </div>
+  </section>
+
+  <section class="section" id="tiers" aria-labelledby="tiers-h">
+    <div class="wrap">
+      <div class="section-head">
+        <h2 id="tiers-h">{tiersHeading}</h2>
+        <p>{close.tiersLead}</p>
+      </div>
+      <ul class="tiers">
+        {
+          tiers.map((tier) => (
+            <li>
+              <a class="tile" href={tier.data.href} target="_blank" rel="noopener">
+                <figure class="tile__media">
+                  <img
+                    src={tier.photo.src}
+                    srcset={tier.photo.srcset}
+                    sizes={tier.photo.sizes}
+                    width={tier.photo.width}
+                    height={tier.photo.height}
+                    alt={tier.photo.alt}
+                    loading="lazy"
+                    decoding="async"
+                  />
+                </figure>
+                <div class="tile__head">
+                  <h3>{tier.data.title}</h3>
+                  <span class="tile__price">{tier.data.price}</span>
+                </div>
+                <p class="tile__facts">{tier.data.facts}</p>
+                <p>{tier.data.body}</p>
+                <span class="tile__go">{tier.data.action}</span>
+              </a>
+            </li>
+          ))
+        }
+      </ul>
+      <p class="t-small muted" style="margin-top: 24px; max-width: 62ch">
+        {close.tiersNote}
+      </p>
+    </div>
+  </section>
+
+  {
+    finance && (
+      <>
+        <section class="section" id="use" aria-labelledby="use-h">
+          <div class="wrap">
+            <div class="section-head">
+              <h2 id="use-h">{close.useHeading}</h2>
+              <p>
+                {finance.data.year}
+                {close.useLead}
+              </p>
+            </div>
+            <Rows
+              rows={finance.data.split.map((row) => ({ name: row.label, value: row.percent }))}
+              class="rows--spaced"
+            />
+          </div>
+        </section>
+
+        <section class="section" id="ledger" aria-labelledby="ledger-h">
+          <div class="wrap">
+            <div class="grid grid--top">
+              <figure class="pl-photo span-6" style="--pl-r: 1.5">
+                {ledgerPhoto && (
+                  <img
+                    src={ledgerPhoto.src}
+                    srcset={ledgerPhoto.srcset}
+                    sizes={ledgerPhoto.sizes}
+                    width={ledgerPhoto.width}
+                    height={ledgerPhoto.height}
+                    alt={ledgerPhoto.alt}
+                    style={ledgerPhoto.style}
+                    loading="lazy"
+                    decoding="async"
+                  />
+                )}
+              </figure>
+              <div class="span-6 start-7">
+                <div class="section-head">
+                  <h2 id="ledger-h">{close.ledgerHeading}</h2>
+                  <p>{close.ledgerLead}</p>
+                </div>
+                <div class="stack-4" style="margin-top: 24px">
+                  {finance.data.ledger.map((paragraph) => (
+                    <p>{paragraph}</p>
+                  ))}
+                </div>
+              </div>
+            </div>
+          </div>
+        </section>
+      </>
+    )
+  }
+</Base>
+
+<style>
+  /* 三欄的方案：一張照片、名字與金額同一行，兩三行說明，最後是動作。
+     整張都是連結，滑過只放大照片、把動作用線畫出來 */
+  .tiers {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: var(--card-gap) var(--gutter);
+    margin-top: var(--s-6);
+  }
+  @media (max-width: 1023px) {
+    .tiers {
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+    /* 最後一張落單時整幅，不與半個空位並排；照片改 16:9，免得一片高牆 */
+    .tiers > li:last-child:nth-child(odd) {
+      grid-column: 1 / -1;
+    }
+    .tiers > li:last-child:nth-child(odd) .tile__media {
+      --tile-ratio: 16 / 9;
+    }
+  }
+  @media (max-width: 639px) {
+    .tiers {
+      grid-template-columns: minmax(0, 1fr);
+      gap: var(--s-7);
+    }
+  }
+  .tiers .tile {
+    height: 100%;
+    gap: var(--s-3);
+    grid-template-rows: auto auto auto 1fr auto;
+  }
+  .tiers .tile__head {
+    gap: var(--s-3);
+    align-items: end;
+  }
+  .tiers .tile__head h3 {
+    font-family: var(--font-display);
+    font-weight: var(--display-weight);
+    font-size: var(--t-h3);
+    line-height: 1.1;
+    letter-spacing: var(--display-tracking);
+  }
+  .tiers .tile__price {
+    font-family: var(--font-display);
+    font-size: var(--t-card);
+    line-height: 1.2;
+    color: var(--p-gold-ink);
+  }
+  .tiers .tile__facts {
+    margin-top: 0;
+  }
+  .tiers .tile > p:last-of-type {
+    font-size: var(--t-small);
+    line-height: 1.6;
+    color: var(--muted);
+  }
+  /* 動作：底下墊一條線，滑過或聚焦時線轉成墨色並伸長到整段 */
+  .tile__go {
+    align-self: end;
+    margin-top: var(--s-2);
+    padding-top: var(--s-2);
+    font-size: var(--t-small);
+    font-weight: 500;
+    border-top: 1px solid var(--line-strong);
+    transition: border-color var(--dur) var(--ease);
+  }
+  .tiers .tile:hover .tile__go,
+  .tiers .tile:focus-visible .tile__go {
+    border-color: var(--ink);
+  }
+  .rows--spaced {
+    margin-top: 32px;
+  }
+</style>

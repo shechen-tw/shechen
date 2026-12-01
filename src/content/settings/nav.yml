@@ -1,0 +1,9 @@
+kind: nav
+nav:
+  - { key: about, label: 關於 }
+  - { key: schedule, label: 行程 }
+  - { key: news, label: 消息 }
+  - { key: gallery, label: 相簿 }
+  - { key: support, label: 護持 }
+  - { key: library, label: 書庫 }
+  - { key: contact, label: 聯絡 }

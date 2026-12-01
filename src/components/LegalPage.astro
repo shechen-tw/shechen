@@ -1,0 +1,85 @@
+---
+import Base from '../layouts/Base.astro';
+import Rows from './Rows.astro';
+import { getEntry } from 'astro:content';
+import { getSettings } from '../lib/settings';
+
+interface Props {
+  slug: 'terms' | 'privacy';
+}
+
+const { slug } = Astro.props;
+const entry = await getEntry('singles', slug);
+if (!entry || entry.data.kind !== 'legal') throw new Error(`缺少 src/content/singles/${slug}.yml`);
+const { data } = entry;
+const settings = await getSettings();
+const mailHref = `mailto:${settings.contact_email}`;
+// 內容的結語常常已經寫了信箱：把它換成可點的連結，沒寫才接在最後
+const [closingBefore, closingAfter] = settings.contact_email
+  ? data.section.closing.split(settings.contact_email)
+  : [data.section.closing, null];
+---
+
+<Base
+  title={data.title}
+  desc={data.description}
+  current={slug}
+  close={{
+    head: slug === 'terms' ? '想用哪一張照片' : '還有問題就寫信',
+    line: slug === 'terms' ? '寫信註明用途，我們查得到授權的人。' : '我們在一天內回覆。',
+    action: settings.cta.label,
+    href: settings.cta.href,
+  }}
+>
+  <section class="hero hero--head" data-enter aria-labelledby="hero-h">
+    <div class="wrap">
+      <div class="hero-text">
+        <div style="max-width: 30ch">
+          <h1 id="hero-h">{data.hero.heading}</h1>
+          <p class="hero__lead">{data.hero.lead}</p>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section class="section" id="body" aria-labelledby="body-h">
+    <div class="wrap">
+      <div class="section-head">
+        <h2 id="body-h">{data.section.heading}</h2>
+        <p>{data.section.lead}</p>
+      </div>
+      <Rows rows={data.section.rows} class="rows--spaced" />
+      <p class="legal-closing">
+        {closingBefore}
+        {
+          closingAfter === null ? (
+            <>
+              {' '}
+              <a class="link" href={mailHref}>
+                {settings.contact_email}
+              </a>
+              。
+            </>
+          ) : (
+            <>
+              <a class="link" href={mailHref}>
+                {settings.contact_email}
+              </a>
+              {closingAfter}
+            </>
+          )
+        }
+      </p>
+    </div>
+  </section>
+</Base>
+
+<style>
+  .rows--spaced {
+    margin-top: 32px;
+  }
+  .legal-closing {
+    margin-top: 32px;
+    max-width: 62ch;
+  }
+</style>

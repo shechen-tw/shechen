@@ -1,0 +1,73 @@
+---
+import Base from '../layouts/Base.astro';
+import { getCollection, render } from 'astro:content';
+import { imageProps } from '../lib/img';
+import { getSettings } from '../lib/settings';
+import { RESERVED } from '../lib/routes';
+
+// 固定版型的頁面走自己的 .astro，這裡只收「追加頁面」；清單在 lib/routes.ts。
+export async function getStaticPaths() {
+  const entries = await getCollection('pages');
+  return entries
+    .filter((entry) => !RESERVED.has(entry.data.slug))
+    .map((entry) => ({ params: { slug: entry.data.slug }, props: { entry } }));
+}
+
+const { entry } = Astro.props;
+const { data } = entry;
+const settings = await getSettings();
+const { Content } = await render(entry);
+const hero = data.image
+  ? imageProps(data.image.src, data.image.alt, { sizes: '100vw', priority: true })
+  : null;
+---
+
+<Base
+  title={data.title}
+  desc={data.description ?? settings.site_description}
+  current="page"
+  close={{
+    head: '來佛堂看看',
+    line: '週三至週日開放，共修與課程都免費或酌收場地費。',
+    action: settings.cta.label,
+    href: settings.cta.href,
+  }}
+>
+  <section class="hero hero--head" data-enter aria-labelledby="hero-h">
+    <div class="wrap">
+      <div class="hero-text">
+        <div style="max-width: 30ch">
+          <h1 id="hero-h">{data.title}</h1>
+          {
+            (data.lead ?? data.description) && (
+              <p class="hero__lead">{data.lead ?? data.description}</p>
+            )
+          }
+        </div>
+      </div>
+    </div>
+  </section>
+
+  {
+    hero && (
+      <figure class="pl-photo wrap" style="--pl-r: 1.5">
+        <img
+          src={hero.src}
+          srcset={hero.srcset}
+          sizes={hero.sizes}
+          width={hero.width}
+          height={hero.height}
+          alt={hero.alt}
+          loading={hero.loading}
+          decoding="async"
+        />
+      </figure>
+    )
+  }
+
+  <section class="section" id="body">
+    <div class="wrap prose">
+      <Content />
+    </div>
+  </section>
+</Base>

@@ -1,0 +1,250 @@
+---
+/**
+ * 首頁區塊。
+ *
+ * 文字、照片與連結全部來自 `src/content/singles/home.yml`（後台「固定頁面 → 首頁」），
+ * 版位與 class 留在這裡。共修與課程兩份清單仍由 programme、events 集合帶出。
+ */
+import type { CollectionEntry } from 'astro:content';
+import { getCollection } from 'astro:content';
+import { byOrder, upcoming } from '../lib/cms';
+import { dayLabel, dayName, shortDate } from '../lib/date';
+import { imageProps } from '../lib/img';
+import { mapLinkFor } from '../lib/map';
+import { getSettings } from '../lib/settings';
+
+interface Props {
+  data: Extract<CollectionEntry<'singles'>['data'], { kind: 'home' }>;
+}
+
+const { data } = Astro.props;
+const settings = await getSettings();
+const map = mapLinkFor(settings);
+
+const programme = byOrder(await getCollection('programme'));
+const nextEvents = upcoming(await getCollection('events'))
+  .filter((item) => item.data.time)
+  .sort((a, b) => a.data.date.localeCompare(b.data.date))
+  .slice(0, 4);
+// label 自己已經寫了星期（「週三至週五」）就不再重複印一次，只留標籤；否則印星期，標籤接在後面
+const weekText = (days: string[], label?: string) =>
+  label && /[週周]|星期|每日|每天/.test(label)
+    ? label
+    : `${dayLabel(days)}${label ? `，${label}` : ''}`;
+
+const hero = imageProps(data.hero.photo.src, data.hero.photo.alt, {
+  sizes: '100vw',
+  priority: true,
+  phoneSizes: '100vw',
+});
+const visitPhoto = imageProps(data.visit.photo.src, data.visit.photo.alt, {
+  sizes: '(max-width: 639px) 160vw, (max-width: 1023px) 100vw, 60vw',
+});
+const [developPhoto, offerPhoto] = data.programme.photos;
+const develop = imageProps(developPhoto.src, developPhoto.alt, {
+  sizes: '(max-width: 1023px) 100vw, (max-width: 1279px) 60vw, 55vw',
+});
+const offer = imageProps(offerPhoto.src, offerPhoto.alt, {
+  sizes: '(max-width: 1023px) 100vw, 55vw',
+});
+const [hallPhoto, bookPhoto, shrinePhoto] = data.place.photos;
+const hall = imageProps(hallPhoto.src, hallPhoto.alt, { sizes: '(max-width: 1023px) 100vw, 50vw' });
+const books = imageProps(bookPhoto.src, bookPhoto.alt, {
+  sizes: '(max-width: 1023px) 100vw, 60vw',
+});
+const shrine = imageProps(shrinePhoto.src, shrinePhoto.alt, {
+  sizes: '(max-width: 1023px) 100vw, 50vw',
+});
+const signupPhoto = imageProps(data.signup.photo.src, data.signup.photo.alt, {
+  sizes: '(max-width: 1023px) 100vw, 60vw',
+});
+---
+
+<section class="hero hero--place" data-enter aria-labelledby="hero-h">
+  <picture class="hero__bg" data-phone-fill>
+    {hero.phone && <source media="(max-width: 639px)" srcset={hero.phone.srcset} />}
+    <img
+      {...hero}
+      style={`--ly-pos: ${data.hero.photo.pos ?? '50% 55%'}`}
+      data-phone-fill
+      data-source="stand-in"
+      data-subject="stand-in"
+    />
+  </picture>
+  <div class="wrap">
+    <div class="hero-text">
+      <div class="hero__text">
+        <h1 id="hero-h">{data.title}</h1>
+        <p class="hero__lead">{data.hero.lead}</p>
+        <div class="btn-row">
+          <a class="btn btn--primary" href={data.hero.cta.href}>{data.hero.cta.label}</a>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section class="section ground-inverse" id="visit" data-place="visit" aria-labelledby="visit-h">
+  <div class="wrap">
+    <h2 id="visit-h">{data.visit.heading}</h2>
+    <p class="type-moment">
+      <a href={map} target="_blank" rel="noopener">{settings.address_lines.join('，')}</a>
+    </p>
+    <div class="grid grid--top">
+      <div class="span-6">
+        <div class="visit">
+          <div class="visit__head">
+            <p class="t-label muted">開放時間</p>
+            <p class="t-small" data-open-now></p>
+          </div>
+          <div class="visit__cols">
+            <div class="visit__col stack-4">
+              <address class="visit__address">
+                {
+                  settings.address_lines.map((line, i) => (
+                    <>
+                      {line}
+                      {i < settings.address_lines.length - 1 && <br />}
+                    </>
+                  ))
+                }
+              </address>
+              <a class="link" href={map} target="_blank" rel="noopener">取得交通指引</a>
+            </div>
+            <div class="visit__col">
+              <dl class="hours" data-tz="Asia/Taipei">
+                {
+                  settings.hours.map((row) => (
+                    <>
+                      <dt data-days={row.attr}>{row.days}</dt>
+                      <dd>{row.text}</dd>
+                    </>
+                  ))
+                }
+              </dl>
+            </div>
+          </div>
+          <ul class="visit__rows">
+            {
+              settings.visit_notes.map((note) => (
+                <li>
+                  <span>{note.name}</span>
+                  <span>{note.value}</span>
+                </li>
+              ))
+            }
+          </ul>
+        </div>
+      </div>
+      <figure class="pl-photo span-6 start-7" style="--pl-r: 1.3333" data-moment="picture-develops">
+        <img {...visitPhoto} data-source="stand-in" data-subject="stand-in" />
+      </figure>
+    </div>
+  </div>
+</section>
+
+<section class="section ground-inverse tall-band" id="programme" aria-labelledby="programme-h">
+  <div class="wrap">
+    <div class="section-head--split">
+      <div>
+        <h2 id="programme-h">{data.programme.heading}</h2>
+        <p class="t-lead">{data.programme.lead}</p>
+      </div>
+      <p class="t-small muted">
+        <a class="link" href={data.programme.link.href}>{data.programme.link.label}</a>
+      </p>
+    </div>
+    <div class="grid">
+      <div class="span-6 programme-lists" data-tz="Asia/Taipei">
+        <div>
+          <p class="t-label">共修</p>
+          <ul class="rows">
+            {
+              programme.map((item) => (
+                <li data-days={item.data.days.join(',')}>
+                  <span class="rows__name">
+                    <span class="rows__title">{item.data.title}</span>
+                    <small>{weekText(item.data.days, item.data.label)}</small>
+                  </span>
+                  <span class="rows__value">{item.data.time ?? item.data.price}</span>
+                </li>
+              ))
+            }
+          </ul>
+        </div>
+        <div>
+          <p class="t-label">課程</p>
+          <ul class="rows">
+            {
+              nextEvents.map((item) => (
+                <li data-date={item.data.date}>
+                  <span class="rows__name">
+                    <span class="rows__title">{item.data.title}</span>
+                    <small>
+                      {shortDate(item.data.date)} 週{dayName(item.data.date)}
+                      {item.data.note && `，${item.data.note}`}
+                    </small>
+                  </span>
+                  <span class="rows__value">{item.data.time}</span>
+                </li>
+              ))
+            }
+          </ul>
+        </div>
+      </div>
+      <div class="span-6 start-7 programme-photos">
+        <figure class="develop">
+          <img {...develop} data-source="stand-in" data-subject="stand-in" />
+        </figure>
+        <figure class="offer-photo">
+          <img {...offer} data-source="stand-in" data-subject="stand-in" />
+        </figure>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section class="section" id="place" aria-labelledby="place-h">
+  <div class="wrap">
+    <div class="section-head--split">
+      <div>
+        <h2 id="place-h">{data.place.heading}</h2>
+        <p class="t-lead">{data.place.lead}</p>
+      </div>
+      <p class="t-small muted">
+        <a class="link" href={data.place.link.href}>{data.place.link.label}</a>
+      </p>
+    </div>
+    <div class="grid trio" style="margin-top: 56px">
+      <figure class="pl-photo span-5">
+        <img {...hall} data-source="stand-in" data-subject="stand-in" />
+      </figure>
+      <figure class="pl-photo span-4">
+        <img {...books} data-source="stand-in" data-subject="stand-in" />
+      </figure>
+      <figure class="pl-photo span-3 only-wide">
+        <img {...shrine} data-source="stand-in" data-subject="stand-in" />
+      </figure>
+    </div>
+  </div>
+</section>
+
+<section class="section" id="signup" aria-labelledby="signup-h">
+  <div class="wrap">
+    <div class="grid grid--top">
+      <div class="span-6">
+        <div class="section-head">
+          <h2 id="signup-h">{data.signup.heading}</h2>
+          <p>{data.signup.lead}</p>
+        </div>
+        <div class="btn-row" style="margin-top: 32px">
+          <a class="btn btn--primary" href={`mailto:${settings.contact_email}`}>寫信報名</a>
+        </div>
+        <p class="t-small muted" style="margin-top: 16px">{data.signup.note}</p>
+      </div>
+      <figure class="pl-photo span-6 start-7 signup-photo" style="--pl-r: 1.3333">
+        <img {...signupPhoto} data-source="stand-in" data-subject="stand-in" />
+      </figure>
+    </div>
+  </div>
+</section>

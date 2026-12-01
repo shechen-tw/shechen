@@ -1,22 +1,35 @@
 ---
-// 佔位首頁：僅確認建置流程可運作，網站架構後續開發。
-// noindex 於上線前移除。
-// 觸發驗證：確認 push 到 main 會啟動 Workers Builds。
+/**
+ * 首頁：版面固定，文字與照片來自 `src/content/singles/home.yml`（後台可編輯）。
+ */
+import Base from '../layouts/Base.astro';
+import HomeBody from '../components/HomeBody.astro';
+import { getEntry } from 'astro:content';
+import { getSettings } from '../lib/settings';
+
+const settings = await getSettings();
+const entry = await getEntry('singles', 'home');
+if (!entry || entry.data.kind !== 'home') throw new Error('缺少 src/content/singles/home.yml');
+const { data } = entry;
 ---
 
-<!doctype html>
-<html lang="zh-Hant">
-  <head>
-    <meta charset="utf-8" />
-    <meta name="viewport" content="width=device-width, initial-scale=1" />
-    <meta name="robots" content="noindex" />
-    <title>shechen</title>
-  </head>
-  <body>
-    <main>
-      <h1>shechen</h1>
-      <p>專案骨架就緒。內容管理在 <a href="/admin/">/admin/</a>。</p>
-    </main>
-  </body>
-</html>
-
+<Base
+  title={`${settings.site_title}：${data.title}`}
+  desc={data.description}
+  current="home"
+  band
+  footer="visit"
+  close={{
+    head: data.close.head,
+    line: data.close.line,
+    action: data.close.action,
+    href: data.close.href,
+    image: {
+      src: data.close.photo.src,
+      alt: data.close.photo.alt,
+      pos: data.close.photo.pos,
+    },
+  }}
+>
+  <HomeBody data={data} />
+</Base>

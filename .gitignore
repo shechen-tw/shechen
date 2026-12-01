@@ -24,8 +24,30 @@ pnpm-debug.log*
 # decap cms local backend
 .backend/
 
-# editor / os
+# 圖片變體與索引：由 scripts/media.mjs 產生，原檔才進版控
+public/uploads/*-[0-9a-f][0-9a-f][0-9a-f][0-9a-f][0-9a-f][0-9a-f][0-9a-f][0-9a-f]-*.webp
+public/uploads/.media.json
+
+# editor / os / 暫時檔
 .DS_Store
 Thumbs.db
 .idea/
 *.log
+*.orig
+*.rej
+*.swp
+*~
+
+# taste-skill 檢查工具（快取、截圖、產物、本機 wrapper、工作計畫）
+.taste-skill/
+
+# 截圖輸出
+.shots/
+
+# 從粉專抓下來的原始下載（挑完複製到 uploads/，這批不進版控）
+public/assets/photos/
+
+# 圖片變體：只留原檔，變體由 pnpm media（prebuild）產生
+public/uploads/*-[0-9]*.webp
+public/uploads/*-phone.webp
+public/uploads/*-full.webp

@@ -1,0 +1,99 @@
+---
+import Base from '../layouts/Base.astro';
+import Hours from '../components/Hours.astro';
+import Rows from '../components/Rows.astro';
+import Socials from '../components/Socials.astro';
+import { imageProps } from '../lib/img';
+import { mapLinkFor } from '../lib/map';
+import { getSettings } from '../lib/settings';
+import { getAsideWithData } from '../lib/aside';
+
+const { close, data } = await getAsideWithData('contact');
+const settings = await getSettings();
+
+const map = mapLinkFor(settings);
+const photo = imageProps(data.visit.photo.src, data.visit.photo.alt, {
+  sizes: '(max-width: 639px) 160vw, (max-width: 1023px) 100vw, 45vw',
+});
+const mailHref = `mailto:${settings.contact_email}`;
+---
+
+<Base title={close.title} desc={close.description} current="contact" close={close}>
+  <section class="section page-top" aria-labelledby="page-h">
+    <div class="wrap">
+      <div class="page-head">
+        <h1 id="page-h">{close.heading}</h1>
+        <p>{close.intro}</p>
+      </div>
+      <p class="type-moment type-moment--long">
+        <a href={map} target="_blank" rel="noopener">{data.visit.lead}</a>
+      </p>
+      <p class="btn-row">
+        <a class="btn btn--primary" href={mailHref}>
+          寫信給我們
+          <svg class="m-arrow" viewBox="0 0 12 12" aria-hidden="true">
+            <path class="m-arrow__stem" d="M1 6h8"></path>
+            <path class="m-arrow__head" d="M6 2l4 4-4 4"></path>
+          </svg>
+        </a>
+      </p>
+    </div>
+  </section>
+
+  <section class="section" id="visit" data-place="visit" aria-labelledby="visit-h">
+    <div class="wrap">
+      <h2 id="visit-h">{data.visit.heading}</h2>
+      <div class="grid grid--top">
+        <div class="span-6">
+          <div class="visit">
+            <div class="visit__head">
+              <p class="t-label muted">開放時間</p>
+              <p class="t-small" data-open-now></p>
+            </div>
+            <div class="visit__cols">
+              <div class="visit__col stack-4">
+                <address class="visit__address">
+                  {
+                    settings.address_lines.map((line, i) => (
+                      <>
+                        {line}
+                        {i < settings.address_lines.length - 1 && <br />}
+                      </>
+                    ))
+                  }
+                  <br />
+                  <a class="link" href={mailHref}>{settings.contact_email}</a>
+                </address>
+                <a class="link" href={map} target="_blank" rel="noopener">取得交通指引</a>
+              </div>
+              <div class="visit__col">
+                <Hours hours={settings.hours} />
+              </div>
+            </div>
+            <Rows rows={data.visit.notes} class="visit__rows" />
+            {
+              settings.social.length > 0 && (
+                <div class="visit__socials">
+                  <p class="t-label muted">也可以從這裡找我們</p>
+                  <Socials links={settings.social} />
+                </div>
+              )
+            }
+          </div>
+        </div>
+        <figure class="pl-photo span-6 start-7" style="--pl-r: 1.3333">
+          <img
+            src={photo.src}
+            srcset={photo.srcset}
+            sizes={photo.sizes}
+            width={photo.width}
+            height={photo.height}
+            alt={photo.alt}
+            loading="lazy"
+            decoding="async"
+          />
+        </figure>
+      </div>
+    </div>
+  </section>
+</Base>

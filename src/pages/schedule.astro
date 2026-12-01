@@ -1,0 +1,231 @@
+---
+/**
+ * 行程。
+ *
+ * 頁面的字（標題、導語、分段、須知、收尾）都在 src/content/singles/schedule.md；
+ * 場次、日期、星期、停留週數與場次數由 src/content/events 推出來。
+ * 分段的界線是「抵台後第幾天」，第一場活動的日期就是抵台日，換檔期不必動這支檔案。
+ */
+import Base from '../layouts/Base.astro';
+import Timeline, { type TimelineItem } from '../components/Timeline.astro';
+import { getCollection, getEntry } from 'astro:content';
+import { imageProps } from '../lib/img';
+import { getSettings } from '../lib/settings';
+
+const entry = await getEntry('singles', 'schedule');
+if (!entry || entry.data.kind !== 'schedule')
+  throw new Error(`缺少 src/content/singles/schedule.yml`);
+const { data } = entry;
+const settings = await getSettings();
+const hero = imageProps(data.hero.photo.src, data.hero.photo.alt, {
+  sizes: '(max-width: 1023px) 100vw, 45vw',
+  priority: true,
+  pos: data.hero.photo.pos,
+});
+
+const WEEKDAYS = ['日', '一', '二', '三', '四', '五', '六'];
+const dayMs = 86_400_000;
+const monthDay = (iso: string) => {
+  const [, m, d] = iso.split('-');
+  return `${Number(m)} 月 ${Number(d)} 日`;
+};
+
+const events = (await getCollection('events')).sort((a, b) =>
+  a.data.date.localeCompare(b.data.date),
+);
+const start = events[0]?.data.date;
+const offset = (iso: string) =>
+  start ? Math.floor((Date.parse(iso) - Date.parse(start)) / dayMs) : 0;
+
+const toItem = (e: (typeof events)[number]): TimelineItem => ({
+  date: e.data.date,
+  day: WEEKDAYS[new Date(`${e.data.date}T00:00:00Z`).getUTCDay()],
+  title: e.data.title,
+  note: e.data.note,
+  time: e.data.time,
+  href: e.data.registerUrl,
+});
+
+// 抵台、離台沒有時刻，不算課程；有時刻又有名額的算閉關
+const classes = events.filter((e) => e.data.time && !e.data.capacity);
+const retreats = events.filter((e) => e.data.capacity);
+const span = start ? Math.round((offset(events.at(-1)!.data.date) + 1) / 7) : 0;
+
+// 依分段界線把場次分下去；界線沒蓋到的場次併到最後一段，不會漏掉
+const sections = data.sections.map((section, i) => {
+  const to = section.toDay ?? Infinity;
+  return {
+    ...section,
+    id: `week-${i + 1}`,
+    photoProps: section.photo
+      ? imageProps(section.photo.src, section.photo.alt, {
+          sizes: '(max-width: 1023px) 100vw, 30vw',
+          pos: section.photo.pos,
+        })
+      : null,
+    items: events.filter((e) => {
+      const day = offset(e.data.date);
+      return day >= section.fromDay && day <= to;
+    }),
+  };
+});
+const last = sections.at(-1);
+const covered = new Set(sections.flatMap((s) => s.items.map((e) => e.data.date)));
+if (last) {
+  const rest = events.filter((e) => !covered.has(e.data.date));
+  if (rest.length)
+    last.items = [...last.items, ...rest].sort((a, b) => a.data.date.localeCompare(b.data.date));
+}
+
+// 標題的期間由資料推：2026 年 11 月至 12 月
+const period = start
+  ? (() => {
+      const first = start.slice(0, 7).split('-');
+      const end = events.at(-1)!.data.date.slice(0, 7).split('-');
+      return first[1] === end[1]
+        ? `${first[0]} 年 ${Number(first[1])} 月`
+        : `${first[0]} 年 ${Number(first[1])} 月至 ${Number(end[1])} 月`;
+    })()
+  : '';
+---
+
+<Base
+  title={`${data.title}${period ? `：${period}` : ''}`}
+  desc={data.description}
+  current="schedule"
+  close={{
+    head: data.close.head,
+    line: data.close.line,
+    action: settings.cta.label,
+    href: settings.cta.href,
+    image: {
+      src: data.close.photo.src,
+      alt: data.close.photo.alt,
+      pos: data.close.photo.pos ?? '50% 40%',
+    },
+  }}
+>
+  <section class="hero hero--head" data-enter aria-labelledby="hero-h">
+    <div class="wrap">
+      <div class="hero-text hero-text--split grid">
+        <div class="hero__text span-5">
+          <h1 id="hero-h">{data.title}</h1>
+          <p class="hero__lead">
+            {
+              start && (
+                <>
+                  {monthDay(start)}抵台，停留 {span} 週。
+                </>
+              )
+            }{data.hero.lead}
+          </p>
+          <div class="btn-row">
+            <a class="btn btn--primary" href={data.hero.cta.href}>{data.hero.cta.label}</a>
+          </div>
+          <dl class="glance">
+            <div><dt>停留</dt><dd>{span} 週</dd></div>
+            <div><dt>公開課程</dt><dd>{classes.length} 場</dd></div>
+            <div><dt>一日閉關</dt><dd>{retreats.length} 梯</dd></div>
+          </dl>
+        </div>
+        <figure class="head-photo span-6 start-7">
+          <img
+            src={hero.src}
+            srcset={hero.srcset}
+            sizes={hero.sizes}
+            width={hero.width}
+            height={hero.height}
+            alt={hero.alt}
+            style={hero.style}
+            fetchpriority={hero.fetchpriority}
+            decoding="async"
+          />
+        </figure>
+      </div>
+    </div>
+  </section>
+
+  {
+    sections.map((section, i) => (
+      <section class="section" id={section.id} aria-labelledby={`${section.id}-h`}>
+        <div class="wrap">
+          <div class="section-head">
+            <h2 id={`${section.id}-h`}>{section.heading}</h2>
+            <p>{section.lead}</p>
+          </div>
+          <div class="grid grid--stretch">
+            <div class="span-7 tl-col">
+              {section.items.length ? (
+                <Timeline items={section.items.map(toItem)} />
+              ) : (
+                <p class="t-small muted">這幾天沒有公開場次。</p>
+              )}
+            </div>
+            <div class="span-4 start-9 col-stack">
+              {section.photoProps && (
+                <figure class="pl-photo fill-photo fill-photo--rest">
+                  <img
+                    src={section.photoProps.src}
+                    srcset={section.photoProps.srcset}
+                    sizes={section.photoProps.sizes}
+                    width={section.photoProps.width}
+                    height={section.photoProps.height}
+                    alt={section.photoProps.alt}
+                    style={section.photoProps.style}
+                    loading="lazy"
+                    decoding="async"
+                  />
+                </figure>
+              )}
+              {i === sections.length - 1 && data.notes.rows.length > 0 && (
+                <div class="note-block">
+                  <p class="t-label">{data.notes.heading}</p>
+                  <ul class="rows">
+                    {data.notes.rows.map((row) => (
+                      <li>
+                        <span class="rows__name">{row.name}</span>
+                        <span class="rows__value">{row.value}</span>
+                      </li>
+                    ))}
+                  </ul>
+                </div>
+              )}
+            </div>
+          </div>
+        </div>
+      </section>
+    ))
+  }
+</Base>
+
+<style>
+  /* the head: the words on the left, a photograph down the right of the first screen, so the
+     screen is the arrival and not an empty half (the page's photograph, kept off the words) */
+  .hero-text--split {
+    align-items: stretch;
+  }
+  /* the headline, the lead and the button at the top of the column, the three facts on its foot:
+     both columns open and close on the same lines, the air is the middle of one column */
+  .hero-text--split > .hero__text {
+    display: flex;
+    flex-direction: column;
+  }
+  .glance {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: var(--gutter);
+    margin: auto 0 0;
+    padding-top: var(--s-5);
+    border-top: 1px solid var(--line);
+  }
+  .glance dt {
+    font-size: var(--t-small);
+    color: var(--muted);
+  }
+  .glance dd {
+    margin: var(--s-1) 0 0;
+    font-family: var(--font-display);
+    font-size: var(--t-h3);
+    line-height: 1.1;
+  }
+</style>

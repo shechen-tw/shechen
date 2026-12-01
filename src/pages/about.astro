@@ -1,0 +1,604 @@
+---
+/**
+ * 關於：一條走進來的路。
+ *
+ * 第一屏是門（彩繪寺門），接著 1991、九樓的地址、佛堂、佛龕、經書，最後是維持這條線的人。
+ * 全頁只有一個圖形：一條從 1991 起、到人為止的金線；它隨捲動長出來，是這頁唯一的 dealt moment
+ * （另一個是門的入場）。四張照片各用一次，先滿版再內縮，節奏靠留白拉開。
+ *
+ * 資料結構不動（singles/about 的 hero、history、people、rooms），只換版型。
+ */
+import Base from '../layouts/Base.astro';
+import { imageProps } from '../lib/img';
+import { getAsideWithData } from '../lib/aside';
+
+const { close, data } = await getAsideWithData('about');
+
+// 標題開頭的年份抽出來當大字，其餘留在 h2 裡（無年份就整句當 h2）
+const year = data.history.heading.match(/^\d{4}/)?.[0];
+const rest = year ? data.history.heading.replace(/^\d{4}\s*/, '') : data.history.heading;
+
+// 四張照片各用一次：門在最前，佛堂、佛龕接著，經書收尾
+const gate = imageProps(data.history.photo.src, data.history.photo.alt, {
+  sizes: '(max-width: 1023px) 100vw, 40vw',
+  priority: true,
+  pos: '50% 42%',
+});
+const [hallPhoto, bookPhoto, shrinePhoto] = data.rooms.photos;
+const hall = imageProps(hallPhoto.src, hallPhoto.alt, { sizes: '100vw', pos: '50% 46%' });
+const shrine = imageProps(shrinePhoto.src, shrinePhoto.alt, { sizes: '100vw', pos: '50% 50%' });
+const books = imageProps(bookPhoto.src, bookPhoto.alt, {
+  sizes: '(max-width: 1023px) 100vw, 55vw',
+  pos: '50% 50%',
+});
+---
+
+<Base title={close.title} desc={close.description} current="about" close={close}>
+  <section class="hero hero--head story-hero" data-enter aria-labelledby="hero-h">
+    <div class="wrap">
+      <div class="hero-text">
+        <div class="story-hero__words">
+          <h1 id="hero-h">{close.heading}</h1>
+          <p class="hero__lead">{data.hero.lead}</p>
+          <div class="btn-row">
+            <a class="btn btn--primary" href={data.hero.cta.href}>{data.hero.cta.label}</a>
+          </div>
+        </div>
+        <figure class="pl-photo pl-photo--end story-hero__door" data-enter-media style="--pl-r: .8">
+          <img
+            src={gate.src}
+            srcset={gate.srcset}
+            sizes={gate.sizes}
+            width={gate.width}
+            height={gate.height}
+            alt={gate.alt}
+            style={gate.style}
+            loading={gate.loading}
+            decoding="async"
+            fetchpriority={gate.fetchpriority}
+          />
+        </figure>
+      </div>
+    </div>
+  </section>
+
+  <section class="section story story--year" id="history" aria-labelledby="history-h">
+    <div class="wrap">
+      <div class="rail" aria-hidden="true"><span></span></div>
+      <div class="story__band">
+        <h2 id="history-h" class="story__year">
+          {year && <span class="story__year-n">{year}</span>}
+          <span class="story__year-rest">{rest}</span>
+        </h2>
+        <p class="story__lead rv">{data.history.lead}</p>
+        <div class="story__body">
+          {data.history.paragraphs.map((paragraph) => <p class="rv">{paragraph}</p>)}
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section class="section story story--photo on-inv" aria-labelledby="rooms-h">
+    <img
+      class="layer rv-photo"
+      src={hall.src}
+      srcset={hall.srcset}
+      sizes={hall.sizes}
+      width={hall.width}
+      height={hall.height}
+      alt={hall.alt}
+      style={hall.style}
+      loading="lazy"
+      decoding="async"
+    />
+    <div class="wrap">
+      <div class="rail" aria-hidden="true"><span></span></div>
+      <div class="story__foot">
+        <h2 id="rooms-h" class="rv">{data.rooms.heading}</h2>
+        <p class="rv">{data.rooms.lead}</p>
+      </div>
+    </div>
+  </section>
+
+  <section class="section story story--photo on-inv story--quiet">
+    <img
+      class="layer rv-photo"
+      src={shrine.src}
+      srcset={shrine.srcset}
+      sizes={shrine.sizes}
+      width={shrine.width}
+      height={shrine.height}
+      alt={shrine.alt}
+      style={shrine.style}
+      loading="lazy"
+      decoding="async"
+    />
+    <div class="wrap">
+      <div class="rail" aria-hidden="true"><span></span></div>
+    </div>
+  </section>
+
+  <section class="section story story--object">
+    <div class="wrap">
+      <div class="rail" aria-hidden="true"><span></span></div>
+      <figure class="pl-photo story__book" style="--pl-r: 1.3333">
+        <img
+          class="rv-photo"
+          src={books.src}
+          srcset={books.srcset}
+          sizes={books.sizes}
+          width={books.width}
+          height={books.height}
+          alt={books.alt}
+          style={books.style}
+          loading="lazy"
+          decoding="async"
+        />
+      </figure>
+    </div>
+  </section>
+
+  <section class="section story story--people" aria-labelledby="people-h">
+    <div class="wrap">
+      <div class="rail rail--end" aria-hidden="true"><span></span></div>
+      <div class="story__band story__band--tight">
+        <h2 id="people-h" class="rv">{data.people.heading}</h2>
+        <p class="story__lead rv">{data.people.lead}</p>
+      </div>
+      <ul class="names">
+        {
+          data.people.rows.map((row, i) => (
+            <li class="names__item rv">
+              <p class="names__role">
+                <span class="names__i" aria-hidden="true">
+                  {String(i + 1).padStart(2, '0')}
+                </span>
+                {row.name}
+              </p>
+              <p class="names__who">{row.value}</p>
+              {row.note && <p class="names__note">{row.note}</p>}
+            </li>
+          ))
+        }
+      </ul>
+    </div>
+  </section>
+</Base>
+
+<style>
+  /* ---------------------------------------------------------------- 第一屏：門在右，話在左下 */
+  /* 第一屏讓出底下 72px：下一段的金點與年份一角在折線下露出來，人才知道還沒完。 */
+  .story-hero {
+    height: calc(100svh - 96px);
+    min-height: 0;
+    padding-bottom: var(--hpadb);
+  }
+  .story-hero .hero-text {
+    display: grid;
+    grid-template-columns: repeat(12, minmax(0, 1fr));
+    column-gap: var(--gutter);
+    align-items: end;
+  }
+  .story-hero__words {
+    grid-column: 1 / span 5;
+    padding-bottom: var(--s-2);
+  }
+  .story-hero h1 {
+    font-size: clamp(40px, 4.6vw, 72px);
+    line-height: 1.16;
+    max-width: 8em;
+    letter-spacing: var(--display-tracking-xl);
+  }
+  .story-hero .hero__lead {
+    margin-top: var(--s-5);
+    font-size: var(--t-lead);
+    max-width: 24em;
+  }
+  .story-hero .btn-row {
+    margin-top: var(--s-7);
+  }
+  .story-hero__door {
+    grid-column: 7 / -1;
+    --pl-cap: calc(100svh - var(--nav) - var(--hgap) - var(--hpadb) - 8px);
+  }
+  .story-hero__door > img {
+    width: 100%;
+  }
+
+  /* ---------------------------------------------------------------- 節奏 */
+  /* 一屏一段的留白太大，又沒有別的暗示，人就不知道下面還有東西。
+     文字段改成內容高、內距收一半，下一段的上緣一定露在折線下；照片段本身就是邊，
+     所以壓到不足一屏、也讓下一段露出來。貫穿的金線就是「還有下文」那一條線索。 */
+  .section.story {
+    --story-pad: clamp(40px, 4.5vh, 64px);
+    --rail-over: calc(var(--story-pad) + 24px);
+    height: auto;
+    min-height: 0;
+    padding-block: var(--story-pad);
+  }
+  .section.story--year {
+    --story-pad: clamp(28px, 3.4vh, 44px);
+  }
+  .section.story--photo {
+    height: min(78svh, 760px);
+    min-height: 420px;
+  }
+  .section.story--quiet {
+    height: min(46svh, 460px);
+    min-height: 260px;
+  }
+
+  /* ---------------------------------------------------------------- 故事的骨架：一條金線 */
+  /* 線是這一頁唯一的圖形，貼在內容左緣之外，從 1991 那一屏長到最後一個人。
+     它掛在 .wrap 上，用負的區塊內距伸到 section 的上下邊，螢幕與螢幕之間不會斷。 */
+  .story > .wrap {
+    padding-left: var(--s-6);
+  }
+  .rail {
+    position: absolute;
+    left: 0;
+    top: calc(-1 * var(--rail-over));
+    bottom: calc(-1 * var(--rail-over));
+    width: 2px;
+    background: color-mix(in oklab, var(--p-gold) 42%, transparent);
+    overflow: clip;
+    pointer-events: none;
+  }
+  /* 每一段的起點是一顆金點（像時刻表上的站）：看到點就知道線還在往下走 */
+  .rail::before {
+    content: '';
+    position: absolute;
+    left: 50%;
+    top: var(--rail-over);
+    z-index: 1;
+    width: 7px;
+    height: 7px;
+    translate: -50% -50%;
+    border-radius: 50%;
+    background: var(--p-gold);
+    box-shadow: 0 0 0 4px var(--bg);
+  }
+  .rail > span {
+    display: block;
+    height: 100%;
+    background: var(--p-gold);
+    transform-origin: top;
+  }
+  /* 照片上的線：底下先壓暗，線才讀得出來 */
+  .story--photo .rail {
+    background: color-mix(in oklab, var(--p-inv-accent) 40%, transparent);
+  }
+  .story--photo .rail::before {
+    background: var(--p-inv-accent);
+    box-shadow: 0 0 0 4px color-mix(in oklab, #2b1611 55%, transparent);
+  }
+  /* 最後一屏：線收成一顆金點，停在人後面 */
+  .rail--end > span {
+    position: relative;
+  }
+  .rail--end::after {
+    content: '';
+    position: absolute;
+    left: 50%;
+    bottom: calc(var(--rail-over) - 15px);
+    width: 11px;
+    height: 11px;
+    translate: -50% 0;
+    border-radius: 50%;
+    background: var(--p-gold-ink);
+    box-shadow: 0 0 0 5px var(--bg);
+  }
+
+  /* ---------------------------------------------------------------- 年份：這一頁的 type moment */
+  .story__band {
+    max-width: none;
+  }
+  .story__band--tight {
+    max-width: 30em;
+  }
+  .story__year {
+    margin: 0;
+    font-family: var(--font-display);
+    font-weight: 400;
+    letter-spacing: var(--display-tracking);
+    max-width: none;
+  }
+  .story__year-n {
+    display: block;
+    font-size: clamp(84px, 11vw, 168px);
+    line-height: 0.82;
+    letter-spacing: -0.035em;
+    font-variant-numeric: tabular-nums;
+    color: var(--p-gold-ink);
+    margin-bottom: var(--s-5);
+  }
+  .story__year-rest {
+    display: block;
+    font-size: clamp(26px, 2.4vw, 38px);
+    line-height: 1.3;
+  }
+  .story__lead {
+    margin: var(--s-6) 0 0;
+    font-size: var(--t-lead);
+    line-height: 1.7;
+    max-width: 24em;
+  }
+  /* 年份那一屏收在自己的話上：不再多留尾巴，下面的段落自己接著 */
+
+  /* ---------------------------------------------------------------- 正文：一個窄欄，段落自己呼吸 */
+  .story__body {
+    max-width: 30em;
+    display: grid;
+    gap: var(--s-6);
+    margin-top: var(--s-7);
+  }
+  .story__body > p {
+    margin: 0;
+    font-size: var(--t-lead);
+    line-height: 1.85;
+  }
+  /* 寬螢幕上，這一屏是左右對開：年份與導語在左，段落接在右，中間留一道分欄寬。
+     這樣一屏的寬度被用完，也不再拉出兩屏的長度。 */
+  @media (min-width: 1024px) {
+    .story--year .story__band {
+      display: grid;
+      grid-template-columns: repeat(12, minmax(0, 1fr));
+      column-gap: var(--gutter);
+      align-items: start;
+    }
+    .story--year .story__year {
+      grid-column: 1 / -1;
+      grid-row: 1;
+    }
+    .story--year .story__lead {
+      grid-column: 1 / span 5;
+      grid-row: 2;
+      margin-top: var(--s-6);
+    }
+    .story--year .story__body {
+      grid-column: 7 / -1;
+      grid-row: 2;
+      margin-top: calc(var(--s-6) + 0.2em);
+      max-width: none;
+    }
+  }
+
+  /* ---------------------------------------------------------------- 照片滿版：字壓在底，反白 */
+  .story--photo {
+    color: var(--p-inv-ink);
+  }
+  .story--photo::after {
+    content: '';
+    position: absolute;
+    inset: 0;
+    z-index: 0;
+    pointer-events: none;
+    background:
+      linear-gradient(to top, color-mix(in oklab, #2b1611 96%, transparent), transparent 68%),
+      linear-gradient(to right, color-mix(in oklab, #2b1611 62%, transparent), transparent 42%);
+  }
+  .story--photo > .wrap {
+    justify-content: flex-end;
+  }
+  .story__foot {
+    max-width: 24em;
+  }
+  .story__foot h2 {
+    font-size: clamp(34px, 3.6vw, 56px);
+    line-height: 1.18;
+    margin: 0;
+    color: var(--p-inv-ink);
+  }
+  .story__foot p {
+    margin: var(--s-4) 0 0;
+    font-size: var(--t-lead);
+    line-height: 1.6;
+    color: var(--p-inv-muted);
+  }
+  /* 佛龕那一屏一句話都沒有：照片整面自己說 */
+  .story--quiet > .wrap {
+    justify-content: flex-start;
+  }
+
+  /* ---------------------------------------------------------------- 經書：唯一的內縮照片 */
+  .story--object > .wrap {
+    display: grid;
+    grid-template-columns: repeat(12, minmax(0, 1fr));
+    column-gap: var(--gutter);
+    align-content: center;
+  }
+  .story--object .rail {
+    left: 0;
+  }
+  .story__book {
+    grid-column: 5 / -1;
+    margin: 0;
+  }
+  .story__book > img {
+    width: 100%;
+  }
+
+  /* ---------------------------------------------------------------- 人：沒有表格線，只有間隔與編號 */
+  .story--people > .wrap {
+    justify-content: center;
+  }
+  .names {
+    list-style: none;
+    margin: var(--s-7) 0 0;
+    padding: 0;
+    display: grid;
+    gap: var(--s-6);
+    max-width: 30em;
+  }
+  /* 寬螢幕上，標題在左、名單在右，一屏之內收完 */
+  @media (min-width: 1024px) {
+    .story--people > .wrap {
+      display: grid;
+      grid-template-columns: repeat(12, minmax(0, 1fr));
+      column-gap: var(--gutter);
+      align-content: center;
+      align-items: start;
+    }
+    .story--people .story__band {
+      grid-column: 1 / span 5;
+      grid-row: 1;
+    }
+    .story--people .names {
+      grid-column: 7 / -1;
+      grid-row: 1;
+      margin-top: 0;
+      max-width: none;
+    }
+  }
+  .names__role {
+    margin: 0;
+    display: flex;
+    gap: var(--s-3);
+    align-items: baseline;
+    font-size: var(--t-small);
+    letter-spacing: 0.06em;
+    color: var(--muted);
+  }
+  .names__i {
+    font-family: var(--font-display);
+    font-size: var(--t-body);
+    font-variant-numeric: tabular-nums;
+    color: var(--p-gold-ink);
+    letter-spacing: 0;
+  }
+  .names__who {
+    margin: var(--s-2) 0 0;
+    font-family: var(--font-display);
+    font-size: clamp(22px, 1.8vw, 28px);
+    line-height: 1.35;
+  }
+  .names__note {
+    margin: var(--s-2) 0 0;
+    font-size: var(--t-small);
+    line-height: 1.55;
+    color: var(--muted);
+    max-width: 26em;
+  }
+
+  /* ---------------------------------------------------------------- 動：留白不動，只有進場 */
+  /* 文字的抬升與照片的開窗都綁在捲動上，只跑幾十像素、跑過就不再回頭；
+     不支援 animation-timeline 或關掉動效時，元素本來就停在完成狀態。 */
+  @keyframes rv-up {
+    from {
+      opacity: 0;
+      translate: 0 14px;
+    }
+  }
+  @keyframes rv-open {
+    from {
+      clip-path: inset(0 0 100% 0);
+      scale: 1.05;
+    }
+  }
+  @keyframes rail-grow {
+    from {
+      scale: 1 0;
+    }
+  }
+
+  @supports (animation-timeline: view()) {
+    @media (prefers-reduced-motion: no-preference) {
+      html:not([data-motion='off']) .rv {
+        animation: rv-up 1ms linear both;
+        animation-timeline: view();
+        animation-range: entry 8% entry 62%;
+      }
+      html:not([data-motion='off']) .rv-photo {
+        animation: rv-open 1ms linear both;
+        animation-timeline: view();
+        animation-range: entry 0% entry 70%;
+      }
+      html:not([data-motion='off']) .rail > span {
+        animation: rail-grow 1ms linear both;
+        animation-timeline: view();
+        animation-range: cover 0% cover 55%;
+      }
+    }
+  }
+
+  /* ---------------------------------------------------------------- 平板與手機 */
+  @media (max-width: 1279px) {
+    .story-hero__words {
+      grid-column: 1 / span 6;
+    }
+    .story-hero__door {
+      grid-column: 7 / -1;
+    }
+  }
+  @media (max-width: 1023px) {
+    .story-hero .hero-text {
+      display: flex;
+      flex-direction: column;
+      align-items: flex-start;
+      gap: var(--s-6);
+      text-align: left;
+    }
+    .story-hero__words {
+      grid-column: auto;
+      max-width: none;
+    }
+    .story-hero .btn-row {
+      margin-top: var(--s-2);
+      align-self: flex-start;
+      width: fit-content;
+      justify-content: flex-start;
+    }
+    .story-hero__door {
+      width: 100%;
+      max-height: 46svh;
+    }
+    .story-hero__door > img {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+    }
+  }
+  @media (max-width: 639px) {
+    .story-hero {
+      height: auto;
+      min-height: calc(100svh - 76px);
+    }
+    .story-hero .btn-row {
+      margin-top: var(--s-2);
+      align-self: flex-start;
+      width: fit-content;
+    }
+    .story-hero__door {
+      --pl-r: 1.15;
+      margin-top: var(--s-3);
+    }
+    /* 手機底部有固定的報名條，內距要把它讓開，字才不會壓在條子底下 */
+    .section.story {
+      padding-bottom: calc(var(--story-pad) + var(--bar));
+    }
+    .story > .wrap {
+      padding-left: var(--s-5);
+    }
+    .story__year-n {
+      margin-bottom: var(--s-4);
+    }
+    .story__lead,
+    .story__body > p {
+      font-size: var(--t-body);
+      line-height: 1.8;
+    }
+    .story--object .wrap {
+      display: flex;
+      flex-direction: column;
+      justify-content: center;
+    }
+    .story--object .rail {
+      top: calc(-1 * var(--rail-over));
+    }
+    .story__book {
+      width: 100%;
+      --pl-r: 0.8;
+      --pl-cap: none;
+    }
+  }
+</style>

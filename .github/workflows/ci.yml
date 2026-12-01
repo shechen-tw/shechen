@@ -17,5 +17,8 @@ jobs:
           cache: pnpm
       - run: pnpm install --frozen-lockfile
       - run: pnpm check
+      # prebuild 也會跑 media.mjs；若原檔沒先正規化，這裡會出現差異。
       - run: pnpm build
+      - name: 圖片原檔已正規化
+        run: git diff --exit-code -- public
       - run: npx wrangler deploy --dry-run

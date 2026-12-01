@@ -23,31 +23,821 @@ site_url: https://tw.shechen.workers.dev
 display_url: https://tw.shechen.workers.dev
 logo_url: ''
 
-locale: zh_Hant
-publish_mode: editorial_workflow
+# 本機開發的覆寫。index.html 在 localhost 會設 window.CMS_ENV = 'development'，
+# Decap 就把這一段的鍵併進設定，預覽連結才會指回本機而不是正式站。
+development:
+  site_url: http://localhost:4321
+  display_url: http://localhost:4321
 
+# 不設 publish_mode：存檔就直接 commit 到 main 並觸發部署，沒有草稿或待審佇列。
+# 想先寫好晚點上，只有消息與行程能靠未來日期；其餘存檔即公開。
+locale: zh_Hant
+
+# 只上傳原檔：尺寸與 webp 變體由 `scripts/media.mjs` 在建置前產生。
+# 預設媒體庫就存在（指 media_folder），不需要 media_library 區塊。
 media_folder: public/uploads
 public_folder: /uploads
 
 collections:
-  # 單頁內容（關於、聯絡…）
+  # 公告
+  - name: news
+    label: 消息
+    label_singular: 消息
+    folder: src/content/news
+    create: true
+    slug: '{{year}}-{{month}}-{{day}}-{{slug}}'
+    extension: md
+    format: frontmatter
+    identifier_field: title
+    summary: '{{date}} {{title}}'
+    sortable_fields: [date, title]
+    # 相對 site_url；本機與正式站各自拼出正確網址
+    preview_path: 'news/{{filename}}/'
+    fields:
+      - { name: title, label: 標題, widget: string }
+      - { name: date, label: 日期, widget: datetime, date_format: 'YYYY-MM-DD', time_format: false, picker_utc: true }
+      - name: group
+        label: 組別
+        widget: select
+        options:
+          - { label: 總務組, value: 總務組 }
+          - { label: 譯經組, value: 譯經組 }
+          - { label: 行政組, value: 行政組 }
+      - { name: summary, label: 摘要, widget: text, hint: 列表上顯示的一行字 }
+      - name: cover
+        label: 封面照片
+        widget: object
+        required: false
+        fields:
+          - { name: src, label: 檔案, widget: image, required: false }
+          - { name: alt, label: 替代文字, widget: string, hint: 圖片內容的一句話，供螢幕閱讀器, required: false }
+      - { name: description, label: 描述, widget: text, required: false, hint: 社群分享用，留空會用摘要 }
+      - { name: body, label: 內容, widget: markdown }
+
+  # 行程（單場活動）
+  - name: events
+    label: 行程
+    label_singular: 行程
+    folder: src/content/events
+    create: true
+    slug: '{{year}}-{{month}}-{{day}}-{{slug}}'
+    extension: yml
+    format: yaml
+    identifier_field: title
+    summary: '{{date}} {{time}} {{title}}'
+    sortable_fields: [date, title]
+    fields:
+      - { name: date, label: 日期, widget: datetime, date_format: 'YYYY-MM-DD', time_format: false, picker_utc: true }
+      - { name: time, label: 時刻, widget: string, required: false, hint: 例如 19:00；抵台、離台可留空 }
+      - { name: title, label: 名稱, widget: string }
+      - { name: note, label: 補充, widget: string, required: false, hint: 地點、名額、需先報名 }
+      - { name: place, label: 地點, widget: string, required: false }
+      - { name: capacity, label: 名額, widget: number, required: false, value_type: int }
+      - { name: registerUrl, label: 報名連結, widget: string, required: false }
+
+  # 每週固定共修
+  - name: programme
+    label: 固定共修
+    label_singular: 共修
+    folder: src/content/programme
+    create: true
+    slug: '{{fields.slug}}'
+    extension: yml
+    format: yaml
+    identifier_field: title
+    summary: '{{title}}　{{label}}'
+    fields:
+      - { name: slug, label: 網址代稱, widget: string, hint: 小寫英數與連字號；建立後盡量不改，改了舊連結會斷, pattern: ['^[a-z0-9-]+$', 只用小寫英數與連字號] }
+      - { name: order, label: 排序, widget: number, default: 0, value_type: int }
+      - { name: title, label: 名稱, widget: string }
+      - name: days
+        label: 星期
+        widget: select
+        multiple: true
+        options:
+          - { label: 週一, value: mon }
+          - { label: 週二, value: tue }
+          - { label: 週三, value: wed }
+          - { label: 週四, value: thu }
+          - { label: 週五, value: fri }
+          - { label: 週六, value: sat }
+          - { label: 週日, value: sun }
+      - { name: label, label: 小字, widget: string, required: false, hint: 例如「週三至週五」 }
+      - { name: time, label: 時刻或金額, widget: string, required: false }
+      - { name: price, label: 費用, widget: string, required: false }
+
+  # 護持方案
+  - name: tiers
+    label: 護持方案
+    label_singular: 方案
+    folder: src/content/tiers
+    create: true
+    slug: '{{fields.slug}}'
+    extension: yml
+    format: yaml
+    identifier_field: title
+    summary: '{{title}}　{{price}}'
+    fields:
+      - { name: slug, label: 網址代稱, widget: string, hint: 小寫英數與連字號；建立後盡量不改，改了舊連結會斷, pattern: ['^[a-z0-9-]+$', 只用小寫英數與連字號] }
+      - { name: order, label: 排序, widget: number, default: 0, value_type: int }
+      - { name: title, label: 名稱, widget: string }
+      - { name: price, label: 金額, widget: string }
+      - { name: facts, label: 一行說明, widget: string }
+      - { name: body, label: 說明, widget: text }
+      - name: image
+        label: 照片
+        widget: object
+        fields:
+          - { name: src, label: 檔案, widget: image }
+          - { name: alt, label: 替代文字, widget: string }
+      - { name: action, label: 動作文字, widget: string }
+      - { name: href, label: 動作連結, widget: string }
+
+  # 護持頁的收支
+  - name: finance
+    label: 收支
+    folder: src/content/finance
+    create: true
+    slug: '{{fields.year}}'
+    extension: yml
+    format: yaml
+    identifier_field: year
+    summary: '{{year}} 年度收支'
+    fields:
+      - { name: year, label: 年度, widget: string }
+      - name: split
+        label: 支出比例
+        widget: list
+        summary: '{{fields.label}} {{fields.percent}}'
+        fields:
+          - { name: label, label: 項目, widget: string }
+          - { name: percent, label: 百分比, widget: string }
+      - name: ledger
+        label: 收支段落
+        widget: list
+        field: { name: paragraph, label: 段落, widget: text }
+
+  # 書庫書目
+  - name: books
+    label: 書目
+    label_singular: 書
+    folder: src/content/books
+    create: true
+    slug: '{{fields.slug}}'
+    extension: yml
+    format: yaml
+    identifier_field: title
+    summary: '{{title}}　{{section}}'
+    sortable_fields: [order, title]
+    fields:
+      - { name: slug, label: 網址代稱, widget: string, hint: 小寫英數與連字號；建立後盡量不改，改了舊連結會斷, pattern: ['^[a-z0-9-]+$', 只用小寫英數與連字號] }
+      - { name: order, label: 排序, widget: number, default: 0, value_type: int }
+      - { name: title, label: 書名, widget: string }
+      - { name: author, label: 作者, widget: string }
+      - { name: translator, label: 譯者, widget: string }
+      - name: section
+        label: 部類
+        widget: select
+        options:
+          - { label: 經部, value: 經部 }
+          - { label: 論部, value: 論部 }
+          - { label: 工具書, value: 工具書 }
+      - { name: edition, label: 版次, widget: string }
+      - { name: blurb, label: 介紹, widget: text, hint: 點開書名後顯示的內容介紹 }
+
+  # 相簿
+  - name: albums
+    label: 相簿
+    label_singular: 相簿
+    folder: src/content/albums
+    create: true
+    slug: '{{fields.slug}}'
+    extension: yml
+    format: yaml
+    identifier_field: name
+    summary: '{{date}} {{name}}'
+    preview_path: 'gallery/{{filename}}/'
+    fields:
+      - { name: slug, label: 網址代稱, widget: string, hint: 小寫英數與連字號；建立後盡量不改，改了舊連結會斷, pattern: ['^[a-z0-9-]+$', 只用小寫英數與連字號] }
+      - { name: order, label: 排序, widget: number, default: 0, value_type: int }
+      - { name: date, label: 日期, widget: datetime, date_format: 'YYYY-MM-DD', time_format: false, picker_utc: true }
+      - { name: name, label: 冊名, widget: string }
+      - { name: place, label: 地點, widget: string }
+      - name: cover
+        label: 封面（整冊只有影片時才需要；不填用第一張照片）
+        widget: object
+        required: false
+        fields:
+          - { name: src, label: 檔案, widget: image, required: false }
+          - { name: alt, label: 替代文字, widget: string, required: false, hint: 填了封面就要兩者都填 }
+      - name: media
+        label: 照片與影片
+        widget: list
+        summary: '{{fields.videoTitle}} {{fields.photo.alt}}'
+        fields:
+          - name: kind
+            label: 類型
+            widget: select
+            options:
+              - { label: 照片, value: photo }
+              - { label: 影片, value: video }
+          - name: photo
+            label: 照片（類型為照片時必填）
+            widget: object
+            required: false
+            fields:
+              - { name: src, label: 檔案, widget: image, required: false }
+              - { name: alt, label: 替代文字, widget: string, required: false }
+          - name: videoUrl
+            label: 影片網址（類型為影片時必填）
+            widget: string
+            required: false
+            pattern:
+              - '^https://(www\.|m\.)?(youtube\.com|youtu\.be)/'
+              - 只收 YouTube 網址，貼上影片網址即可，點了會在燈箱裡播放
+          - { name: videoTitle, label: 影片標題, widget: string, required: false }
+          - { name: source, label: 來源, widget: string, required: false, hint: 例如 YouTube }
+
+  # 追加頁面
   - name: pages
-    label: 頁面
+    label: 其他頁面
     label_singular: 頁面
     folder: src/content/pages
     create: true
-    slug: '{{slug}}'
+    # 檔名由 slug 欄位產生，和網址一致；改 slug 才換檔名。
+    slug: '{{fields.slug}}'
     extension: md
     format: frontmatter
     identifier_field: title
     summary: '{{title}}'
+    # 路由取自 slug 欄位，不是檔名
+    preview_path: '{{fields.slug}}/'
     fields:
+      - { name: slug, label: 網址代稱, widget: string, hint: 小寫英數與連字號；建立後盡量不改，改了舊連結會斷, pattern: ['^[a-z0-9-]+$', 只用小寫英數與連字號] }
       - { name: title, label: 標題, widget: string }
       - { name: description, label: 描述, widget: text, required: false }
-      - { name: draft, label: 草稿, widget: boolean, default: true }
+      - { name: lead, label: 導語, widget: text, required: false }
+      - name: image
+        label: 第一屏照片
+        widget: object
+        required: false
+        fields:
+          - { name: src, label: 檔案, widget: image, required: false }
+          - { name: alt, label: 替代文字, widget: string, required: false }
       - { name: body, label: 內容, widget: markdown }
 
-  # 全站設定（選單、社群連結、SEO 預設值…）
+  # 固定版型單頁
+  # 欄位與 src/content.config.ts 的 singles 一一對應；改這裡要同步改 schema。
+  - name: singles
+    label: 固定頁面
+    # 預覽連結＝頁面路由＝檔名；不是 /＜檔名＞/ 的兩頁在下面各自覆寫。
+    preview_path: '{{filename}}/'
+    files:
+      # 首頁：只開文字、照片與連結，區塊順序固定在版型。
+      - name: home
+        label: 首頁
+        file: src/content/singles/home.yml
+        # 空字串＝站根。Decap 會 trim 掉結尾斜線，給出 https://站台 本身。
+        preview_path: ''
+        # 頁面專屬欄位
+        fields:
+          - { name: kind, label: 類型, widget: hidden, default: home }
+          - { name: title, label: 主標, widget: string, hint: 第一屏的大字，也是頁面標題 }
+          - { name: description, label: 描述, widget: text, hint: 社群分享與搜尋結果用 }
+          - name: hero
+            label: 第一屏
+            widget: object
+            fields:
+              - { name: lead, label: 導語, widget: text }
+              - name: cta
+                label: 動作
+                widget: object
+                fields:
+                  - { name: label, label: 文字, widget: string }
+                  - { name: href, label: 連結, widget: string, hint: '站內用 #signup 這類錨點' }
+              - name: photo
+                label: 背景照片
+                widget: object
+                fields:
+                  - { name: src, label: 檔案, widget: image }
+                  - { name: alt, label: 替代文字, widget: string }
+                  - { name: pos, label: 對焦位置, widget: string, required: false, hint: 例如 50% 55%，留空用中央 }
+          - name: visit
+            label: 來訪
+            widget: object
+            fields:
+              - { name: heading, label: 標題, widget: string }
+              - { name: lead, label: 導語, widget: text, hint: 地址與開放時間由「網站設定」帶出，不必重寫 }
+              - name: photo
+                label: 照片
+                widget: object
+                fields:
+                  - { name: src, label: 檔案, widget: image }
+                  - { name: alt, label: 替代文字, widget: string }
+          - name: programme
+            label: 本週共修與法會
+            widget: object
+            fields:
+              - { name: heading, label: 標題, widget: string }
+              - { name: lead, label: 導語, widget: text }
+              - name: link
+                label: 更多連結
+                widget: object
+                fields:
+                  - { name: label, label: 文字, widget: string }
+                  - { name: href, label: 連結, widget: string }
+              - name: photos
+                label: 照片（兩張）
+                widget: list
+                fields:
+                  - { name: src, label: 檔案, widget: image }
+                  - { name: alt, label: 替代文字, widget: string }
+          - name: place
+            label: 空間
+            widget: object
+            fields:
+              - { name: heading, label: 標題, widget: string }
+              - { name: lead, label: 導語, widget: text }
+              - name: link
+                label: 更多連結
+                widget: object
+                fields:
+                  - { name: label, label: 文字, widget: string }
+                  - { name: href, label: 連結, widget: string }
+              - name: photos
+                label: 照片（三張）
+                widget: list
+                fields:
+                  - { name: src, label: 檔案, widget: image }
+                  - { name: alt, label: 替代文字, widget: string }
+          - name: signup
+            label: 報名共修
+            widget: object
+            fields:
+              - { name: heading, label: 標題, widget: string }
+              - { name: lead, label: 導語, widget: text }
+              - { name: note, label: 小字, widget: text }
+              - name: photo
+                label: 照片
+                widget: object
+                fields:
+                  - { name: src, label: 檔案, widget: image }
+                  - { name: alt, label: 替代文字, widget: string }
+          - name: close
+            label: 頁尾橫幅
+            widget: object
+            fields:
+              - { name: head, label: 標題, widget: string }
+              - { name: line, label: 說明, widget: text }
+              - { name: action, label: 動作文字, widget: string }
+              - { name: href, label: 動作連結, widget: string }
+              - name: photo
+                label: 照片
+                widget: object
+                fields:
+                  - { name: src, label: 檔案, widget: image }
+                  - { name: alt, label: 替代文字, widget: string }
+                  - { name: pos, label: 對焦位置, widget: string, required: false }
+
+      - name: about
+        label: 關於
+        file: src/content/singles/about.yml
+        # 頁頭與頁尾文字
+        fields:
+          - { name: title, label: 分頁標題, widget: string, hint: 瀏覽器分頁與社群分享用 }
+          - { name: description, label: 描述, widget: text, hint: 搜尋結果與分享卡的一句話 }
+          - { name: heading, label: 頁面大標, widget: string }
+          - { name: intro, label: 頁面說明, widget: text }
+          - { name: head, label: 頁尾標題, widget: string, required: false, hint: 留空則頁尾不再放邀約段（只留地址、開放時間與連結） }
+          - { name: line, label: 頁尾說明, widget: text, required: false }
+          - name: action
+            label: 按鈕文字
+            widget: string
+            required: false
+            hint: 留空則用網站設定的主要按鈕
+          - name: href
+            label: 按鈕連結
+            widget: string
+            required: false
+            hint: 留空則用網站設定的主要按鈕
+          - name: image
+            label: 頁尾照片
+            widget: object
+            required: false
+            fields:
+              - { name: src, label: 檔案, widget: image, required: false }
+              - { name: alt, label: 替代文字, widget: string, hint: 照片內容的一句話，供螢幕閱讀器, required: false }
+              - { name: pos, label: 對焦位置, widget: string, required: false, hint: 例如「50% 40%」，留空置中 }
+        # 頁面專屬欄位
+          - { name: kind, label: 類型, widget: hidden, default: about }
+          - name: hero
+            label: 第一屏
+            widget: object
+            fields:
+              - { name: lead, label: 導語, widget: text }
+              - name: cta
+                label: 動作
+                widget: object
+                fields:
+                  - { name: label, label: 文字, widget: string }
+                  - { name: href, label: 連結, widget: string }
+          - name: history
+            label: 沿革
+            widget: object
+            fields:
+              - { name: heading, label: 標題, widget: string }
+              - { name: lead, label: 導語, widget: text }
+              - name: paragraphs
+                label: 段落
+                widget: list
+                field: { name: paragraph, label: 段落, widget: text }
+              - name: photo
+                label: 照片
+                widget: object
+                fields:
+                  - { name: src, label: 檔案, widget: image }
+                  - { name: alt, label: 替代文字, widget: string }
+          - name: people
+            label: 指導與常住
+            widget: object
+            fields:
+              - { name: heading, label: 標題, widget: string }
+              - { name: lead, label: 導語, widget: text }
+              - name: rows
+                label: 列
+                widget: list
+                summary: '{{fields.name}}　{{fields.value}}'
+                fields:
+                  - { name: name, label: 名稱, widget: string }
+                  - { name: note, label: 小字, widget: string, required: false }
+                  - { name: value, label: 值, widget: string }
+          - name: rooms
+            label: 空間
+            widget: object
+            fields:
+              - { name: heading, label: 標題, widget: string }
+              - { name: lead, label: 導語, widget: text }
+              - name: photos
+                label: 照片
+                widget: list
+                fields:
+                  - { name: src, label: 檔案, widget: image }
+                  - { name: alt, label: 替代文字, widget: string }
+
+      - name: contact
+        label: 聯絡
+        file: src/content/singles/contact.yml
+        # 頁頭與頁尾文字
+        fields:
+          - { name: title, label: 分頁標題, widget: string, hint: 瀏覽器分頁與社群分享用 }
+          - { name: description, label: 描述, widget: text, hint: 搜尋結果與分享卡的一句話 }
+          - { name: heading, label: 頁面大標, widget: string }
+          - { name: intro, label: 頁面說明, widget: text }
+          - { name: head, label: 頁尾標題, widget: string, required: false, hint: 留空則頁尾不再放邀約段（只留地址、開放時間與連結） }
+          - { name: line, label: 頁尾說明, widget: text, required: false }
+          - name: action
+            label: 按鈕文字
+            widget: string
+            required: false
+            hint: 留空則用網站設定的主要按鈕
+          - name: href
+            label: 按鈕連結
+            widget: string
+            required: false
+            hint: 留空則用網站設定的主要按鈕
+          - name: image
+            label: 頁尾照片
+            widget: object
+            required: false
+            fields:
+              - { name: src, label: 檔案, widget: image, required: false }
+              - { name: alt, label: 替代文字, widget: string, hint: 照片內容的一句話，供螢幕閱讀器, required: false }
+              - { name: pos, label: 對焦位置, widget: string, required: false, hint: 例如「50% 40%」，留空置中 }
+        # 頁面專屬欄位
+          - { name: kind, label: 類型, widget: hidden, default: contact }
+          - name: visit
+            label: 來訪
+            widget: object
+            fields:
+              - { name: heading, label: 標題, widget: string }
+              - { name: lead, label: 導語, widget: text }
+              - name: photo
+                label: 照片
+                widget: object
+                fields:
+                  - { name: src, label: 檔案, widget: image }
+                  - { name: alt, label: 替代文字, widget: string }
+              - name: notes
+                label: 須知
+                widget: list
+                summary: '{{fields.name}}　{{fields.value}}'
+                fields:
+                  - { name: name, label: 名稱, widget: string }
+                  - { name: value, label: 值, widget: string }
+
+      - name: schedule
+        label: 行程
+        file: src/content/singles/schedule.yml
+        # 頁面專屬欄位
+        fields:
+          - { name: kind, label: 類型, widget: hidden, default: schedule }
+          - { name: title, label: 標題, widget: string }
+          - { name: description, label: 描述, widget: text, hint: 社群分享與搜尋結果用 }
+          - name: hero
+            label: 第一屏
+            widget: object
+            fields:
+              - { name: lead, label: 導語, widget: text, hint: 抵台日與停留週數由行程自動帶出，這裡不必寫日期 }
+              - name: cta
+                label: 動作
+                widget: object
+                fields:
+                  - { name: label, label: 文字, widget: string }
+                  - { name: href, label: 連結, widget: string, hint: '例如 #week-1' }
+              - name: photo
+                label: 照片
+                widget: object
+                fields:
+                  - { name: src, label: 檔案, widget: image }
+                  - { name: alt, label: 替代文字, widget: string }
+          - name: sections
+            label: 分段
+            widget: list
+            summary: '{{fields.heading}}（第 {{fields.fromDay}} 天起）'
+            fields:
+              - { name: heading, label: 標題, widget: string }
+              - { name: lead, label: 導語, widget: text }
+              - { name: fromDay, label: 抵台後第幾天起, widget: number, value_type: int, default: 0, hint: 0 是抵台當天 }
+              - { name: toDay, label: 抵台後第幾天止（含）, widget: number, value_type: int, required: false, hint: 留空代表到最後一場 }
+              - name: photo
+                label: 照片
+                widget: object
+                required: false
+                fields:
+                  - { name: src, label: 檔案, widget: image, required: false }
+                  - { name: alt, label: 替代文字, widget: string, required: false }
+          - name: notes
+            label: 須知（接在最後一段旁邊）
+            widget: object
+            fields:
+              - { name: heading, label: 標題, widget: string }
+              - name: rows
+                label: 列
+                widget: list
+                summary: '{{fields.name}}　{{fields.value}}'
+                fields:
+                  - { name: name, label: 名稱, widget: string }
+                  - { name: value, label: 值, widget: string }
+          - name: close
+            label: 頁尾
+            widget: object
+            fields:
+              - { name: head, label: 標題, widget: string }
+              - { name: line, label: 說明, widget: text }
+              - name: photo
+                label: 照片
+                widget: object
+                fields:
+                  - { name: src, label: 檔案, widget: image }
+                  - { name: alt, label: 替代文字, widget: string }
+
+      - name: terms
+        label: 使用條款
+        file: src/content/singles/terms.yml
+        # 頁面專屬欄位
+        fields:
+          - { name: kind, label: 類型, widget: hidden, default: legal }
+          - { name: slug, label: 網址, widget: hidden, default: terms }
+          - { name: title, label: 標題, widget: string }
+          - { name: description, label: 描述, widget: text }
+          - name: hero
+            label: 第一屏
+            widget: object
+            fields:
+              - { name: heading, label: 標題, widget: string }
+              - { name: lead, label: 導語, widget: text }
+          - name: section
+            label: 正文
+            widget: object
+            fields:
+              - { name: heading, label: 標題, widget: string }
+              - { name: lead, label: 導語, widget: text }
+              - name: rows
+                label: 列
+                widget: list
+                summary: '{{fields.name}}　{{fields.value}}'
+                fields:
+                  - { name: name, label: 名稱, widget: string }
+                  - { name: note, label: 小字, widget: string, required: false }
+                  - { name: value, label: 值, widget: string }
+              - { name: closing, label: 結語, widget: text }
+
+      - name: privacy
+        label: 隱私
+        file: src/content/singles/privacy.yml
+        # 頁面專屬欄位
+        fields:
+          - { name: kind, label: 類型, widget: hidden, default: legal }
+          - { name: slug, label: 網址, widget: hidden, default: privacy }
+          - { name: title, label: 標題, widget: string }
+          - { name: description, label: 描述, widget: text }
+          - name: hero
+            label: 第一屏
+            widget: object
+            fields:
+              - { name: heading, label: 標題, widget: string }
+              - { name: lead, label: 導語, widget: text }
+          - name: section
+            label: 正文
+            widget: object
+            fields:
+              - { name: heading, label: 標題, widget: string }
+              - { name: lead, label: 導語, widget: text }
+              - name: rows
+                label: 列
+                widget: list
+                summary: '{{fields.name}}　{{fields.value}}'
+                fields:
+                  - { name: name, label: 名稱, widget: string }
+                  - { name: note, label: 小字, widget: string, required: false }
+                  - { name: value, label: 值, widget: string }
+              - { name: closing, label: 結語, widget: text }
+
+      - name: news
+        label: 消息頁
+        file: src/content/singles/news.yml
+        fields:
+          - { name: kind, label: 類型, widget: hidden, default: listing }
+          - { name: title, label: 分頁標題, widget: string, hint: 瀏覽器分頁與社群分享用 }
+          - { name: description, label: 描述, widget: text, hint: 搜尋結果與分享卡的一句話 }
+          - { name: heading, label: 頁面大標, widget: string }
+          - { name: intro, label: 頁面說明, widget: text }
+          - { name: head, label: 頁尾標題, widget: string, required: false, hint: 留空則頁尾不再放邀約段（只留地址、開放時間與連結） }
+          - { name: line, label: 頁尾說明, widget: text, required: false }
+          - name: action
+            label: 按鈕文字
+            widget: string
+            required: false
+            hint: 留空則用網站設定的主要按鈕
+          - name: href
+            label: 按鈕連結
+            widget: string
+            required: false
+            hint: 留空則用網站設定的主要按鈕
+          - name: image
+            label: 頁尾照片
+            widget: object
+            required: false
+            fields:
+              - { name: src, label: 檔案, widget: image, required: false }
+              - { name: alt, label: 替代文字, widget: string, hint: 照片內容的一句話，供螢幕閱讀器, required: false }
+              - { name: pos, label: 對焦位置, widget: string, required: false, hint: 例如「50% 40%」，留空置中 }
+      - name: support
+        label: 護持頁
+        file: src/content/singles/support.yml
+        fields:
+          - { name: kind, label: 類型, widget: hidden, default: listing }
+          - { name: title, label: 分頁標題, widget: string, hint: 瀏覽器分頁與社群分享用 }
+          - { name: description, label: 描述, widget: text, hint: 搜尋結果與分享卡的一句話 }
+          - { name: heading, label: 頁面大標, widget: string }
+          - { name: intro, label: 頁面說明, widget: text }
+          - { name: head, label: 頁尾標題, widget: string, required: false, hint: 留空則頁尾不再放邀約段（只留地址、開放時間與連結） }
+          - { name: line, label: 頁尾說明, widget: text, required: false }
+          - name: action
+            label: 按鈕文字
+            widget: string
+            required: false
+            hint: 留空則用網站設定的主要按鈕
+          - name: href
+            label: 按鈕連結
+            widget: string
+            required: false
+            hint: 留空則用網站設定的主要按鈕
+          - name: image
+            label: 頁尾照片
+            widget: object
+            required: false
+            fields:
+              - { name: src, label: 檔案, widget: image, required: false }
+              - { name: alt, label: 替代文字, widget: string, hint: 照片內容的一句話，供螢幕閱讀器, required: false }
+              - { name: pos, label: 對焦位置, widget: string, required: false, hint: 例如「50% 40%」，留空置中 }
+          - { name: tiersHeading, label: 計畫段標題, widget: string, required: false, hint: 留空會自動寫成「N 項計畫」，N 是現有計畫數 }
+          - { name: tiersLead, label: 計畫段說明, widget: text }
+          - { name: tiersNote, label: 計畫段小字, widget: text }
+          - { name: useHeading, label: 支出比例標題, widget: string }
+          - { name: useLead, label: 支出比例說明, widget: string }
+          - { name: ledgerHeading, label: 收支段標題, widget: string }
+          - { name: ledgerLead, label: 收支段說明, widget: text }
+          - name: ledgerPhoto
+            label: 收支段照片
+            widget: object
+            required: false
+            fields:
+              - { name: src, label: 檔案, widget: image, required: false }
+              - { name: alt, label: 替代文字, widget: string, required: false }
+              - { name: pos, label: 對焦位置, widget: string, required: false }
+      - name: gallery
+        label: 相簿頁
+        file: src/content/singles/gallery.yml
+        fields:
+          - { name: kind, label: 類型, widget: hidden, default: listing }
+          - { name: title, label: 分頁標題, widget: string, hint: 瀏覽器分頁與社群分享用 }
+          - { name: description, label: 描述, widget: text, hint: 搜尋結果與分享卡的一句話 }
+          - { name: heading, label: 頁面大標, widget: string }
+          - { name: intro, label: 頁面說明, widget: text }
+          - { name: head, label: 頁尾標題, widget: string, required: false, hint: 留空則頁尾不再放邀約段（只留地址、開放時間與連結） }
+          - { name: line, label: 頁尾說明, widget: text, required: false }
+          - name: action
+            label: 按鈕文字
+            widget: string
+            required: false
+            hint: 留空則用網站設定的主要按鈕
+          - name: href
+            label: 按鈕連結
+            widget: string
+            required: false
+            hint: 留空則用網站設定的主要按鈕
+          - name: image
+            label: 頁尾照片
+            widget: object
+            required: false
+            fields:
+              - { name: src, label: 檔案, widget: image, required: false }
+              - { name: alt, label: 替代文字, widget: string, hint: 照片內容的一句話，供螢幕閱讀器, required: false }
+              - { name: pos, label: 對焦位置, widget: string, required: false, hint: 例如「50% 40%」，留空置中 }
+          - { name: videoHeading, label: 影音段標題, widget: string }
+          - { name: videoLead, label: 影音段說明, widget: text }
+          - name: videoPhoto
+            label: 影音段照片
+            widget: object
+            required: false
+            fields:
+              - { name: src, label: 檔案, widget: image, required: false }
+              - { name: alt, label: 替代文字, widget: string, required: false }
+              - { name: pos, label: 對焦位置, widget: string, required: false }
+          - { name: albumsHeading, label: 相簿段標題, widget: string, required: false, hint: 留空會自動寫成「N 冊」，N 是現有相簿數 }
+          - { name: albumsLead, label: 相簿段說明, widget: text }
+      - name: library
+        label: 書庫頁
+        file: src/content/singles/library.yml
+        fields:
+          - { name: kind, label: 類型, widget: hidden, default: listing }
+          - { name: title, label: 分頁標題, widget: string, hint: 瀏覽器分頁與社群分享用 }
+          - { name: description, label: 描述, widget: text, hint: 搜尋結果與分享卡的一句話 }
+          - { name: heading, label: 頁面大標, widget: string }
+          - { name: intro, label: 頁面說明, widget: text }
+          - { name: head, label: 頁尾標題, widget: string, required: false, hint: 留空則頁尾不再放邀約段（只留地址、開放時間與連結） }
+          - { name: line, label: 頁尾說明, widget: text, required: false }
+          - name: action
+            label: 按鈕文字
+            widget: string
+            required: false
+            hint: 留空則用網站設定的主要按鈕
+          - name: href
+            label: 按鈕連結
+            widget: string
+            required: false
+            hint: 留空則用網站設定的主要按鈕
+          - name: image
+            label: 頁尾照片
+            widget: object
+            required: false
+            fields:
+              - { name: src, label: 檔案, widget: image, required: false }
+              - { name: alt, label: 替代文字, widget: string, hint: 照片內容的一句話，供螢幕閱讀器, required: false }
+              - { name: pos, label: 對焦位置, widget: string, required: false, hint: 例如「50% 40%」，留空置中 }
+      - name: notfound
+        label: 找不到頁（404）
+        file: src/content/singles/notfound.yml
+        # 產物是 404.html，不是 /notfound/。
+        preview_path: '404.html'
+        fields:
+          - { name: kind, label: 類型, widget: hidden, default: listing }
+          - { name: title, label: 分頁標題, widget: string, hint: 瀏覽器分頁與社群分享用 }
+          - { name: description, label: 描述, widget: text, hint: 搜尋結果與分享卡的一句話 }
+          - { name: heading, label: 頁面大標, widget: string }
+          - { name: intro, label: 頁面說明, widget: text }
+          - { name: head, label: 頁尾標題, widget: string, required: false, hint: 留空則頁尾不再放邀約段（只留地址、開放時間與連結） }
+          - { name: line, label: 頁尾說明, widget: text, required: false }
+          - name: action
+            label: 按鈕文字
+            widget: string
+            required: false
+            hint: 留空則用網站設定的主要按鈕
+          - name: href
+            label: 按鈕連結
+            widget: string
+            required: false
+            hint: 留空則用網站設定的主要按鈕
+          - name: image
+            label: 頁尾照片
+            widget: object
+            required: false
+            fields:
+              - { name: src, label: 檔案, widget: image, required: false }
+              - { name: alt, label: 替代文字, widget: string, hint: 照片內容的一句話，供螢幕閱讀器, required: false }
+              - { name: pos, label: 對焦位置, widget: string, required: false, hint: 例如「50% 40%」，留空置中 }
+  # 全站設定。拆成四份：一般、開放時間、選單、社群，改哪一段就開哪一份。
   - name: settings
     label: 網站設定
     files:
@@ -55,13 +845,81 @@ collections:
         label: 一般設定
         file: src/content/settings/general.yml
         fields:
+          - { name: kind, label: 類型, widget: hidden, default: general }
           - { name: site_title, label: 網站名稱, widget: string }
           - { name: site_description, label: 網站描述, widget: text, required: false }
           - { name: contact_email, label: 聯絡信箱, widget: string, required: false }
-          - name: social
-            label: 社群連結
+          - { name: org_name, label: 中心全名, widget: string, required: false }
+          - name: address_lines
+            label: 地址（一行一段，也出現在首頁來訪的大字）
             widget: list
             required: false
+            field: { name: line, label: 行, widget: string }
+          - name: map_url
+            label: 地點連結
+            widget: string
+            hint: 必填。Google 地圖搜尋到中心 → 分享 → 複製連結 → 貼在這裡（長網址與 share.google／maps.app.goo.gl 短網址都可）；畫面上的地址大字改上面的地址。
+            pattern:
+              - '^https://(share\.google|goo\.gl|maps\.app\.goo\.gl|www\.google\.com(\.tw)?/maps/|maps\.google\.com(\.tw)?/maps/)'
+              - 只收 https 的 Google 地圖連結
+          - name: visit_notes
+            label: 來訪須知
+            widget: list
+            required: false
+            summary: '{{fields.name}}　{{fields.value}}'
             fields:
-              - { name: label, label: 平台, widget: string }
-              - { name: url, label: 網址, widget: string }
+              - { name: name, label: 名稱, widget: string }
+              - { name: value, label: 值, widget: string }
+          - name: cta
+            label: 主要動作
+            widget: object
+            required: false
+            fields:
+              - { name: label, label: 文字, widget: string }
+              - { name: href, label: 連結, widget: string }
+
+      - name: hours
+        label: 開放時間
+        file: src/content/settings/hours.yml
+        fields:
+          - { name: kind, label: 類型, widget: hidden, default: hours }
+          - name: hours
+            label: 開放時間
+            widget: list
+            required: false
+            summary: '{{fields.days}}　{{fields.text}}'
+            fields:
+              - { name: days, label: 顯示文字, widget: string }
+              - { name: text, label: 時間, widget: string }
+              - { name: attr, label: 機器標記, widget: string, required: false, hint: 例如 wed-fri }
+
+      - name: nav
+        label: 選單
+        file: src/content/settings/nav.yml
+        fields:
+          - { name: kind, label: 類型, widget: hidden, default: nav }
+          - name: nav
+            label: 選單文字
+            widget: list
+            required: false
+            summary: '{{fields.key}}　{{fields.label}}'
+            fields:
+              - name: key
+                label: 頁面
+                widget: select
+                options: [about, schedule, news, gallery, support, library, contact]
+              - { name: label, label: 文字, widget: string }
+
+      - name: social
+        label: 社群連結
+        file: src/content/settings/social.yml
+        fields:
+          - { name: kind, label: 類型, widget: hidden, default: social }
+          - name: social
+            label: 社群連結（頁尾圖示）
+            widget: list
+            required: false
+            summary: '{{fields.label}}　{{fields.url}}'
+            fields:
+              - { name: label, label: 平台, widget: string, hint: '填 Facebook 或 LINE 會用對應圖示，其餘用一般外連圖示' }
+              - { name: url, label: 網址, widget: string, hint: 例：https://line.me/R/ti/p/@xxxxxxx }

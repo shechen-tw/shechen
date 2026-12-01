@@ -1,0 +1,5 @@
+User-agent: *
+Allow: /
+
+# 後台本身也帶 noindex，這裡再多擋一層
+Disallow: /admin/

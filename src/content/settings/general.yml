@@ -1,4 +1,19 @@
-site_title: shechen
-site_description: ''
-contact_email: ''
-social: []
+kind: general
+site_title: 雪謙台灣
+site_description: 雪謙傳承在高雄的中心，位於三民區建國三路。法會、共修與佛學課程，由雪謙冉江仁波切指導的堪布講授。
+contact_email: shechen.ks@msa.hinet.net
+org_name: 台灣雪謙貝瑪卻林佛學會
+address_lines:
+  - 高雄市三民區
+  - 建國三路6號9樓
+map_url: 'https://maps.app.goo.gl/hNKbZ9b2N48LnPx16'
+visit_notes:
+  - name: 交通
+    value: 捷運高雄車站步行 5 分鐘；電梯上九樓。
+  - name: 電話
+    value: 07 285 0040
+  - name: 參訪
+    value: 免費入場。團體導覽請先來信約定時間。
+cta:
+  label: 報名共修
+  href: /contact/

@@ -5,7 +5,16 @@
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <meta name="robots" content="noindex" />
+    <meta name="theme-color" content="#f3ece0" />
     <title>內容管理 — shechen</title>
+    <!-- 後台外觀：與網站同一套紙色、藏紅與藏黃 -->
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      href="https://fonts.googleapis.com/css2?family=Zilla+Slab:wght@400;500&family=Noto+Serif+TC:wght@400&family=Noto+Sans+TC:wght@400;500&display=swap"
+      rel="stylesheet"
+    />
+    <link rel="stylesheet" href="/admin/admin.css" />
 </head>
 
 <body>
@@ -53,7 +62,20 @@
             }
         })();
     </script>
-    <script src="https://unpkg.com/decap-cms@^3.8.3/dist/decap-cms.js"></script>
+    <script>
+        // 本機開後台時改用 config.yml 的 development 段：預覽連結指回 localhost，
+        // 正式站則用預設的 site_url。要在 decap-cms.js 載入前設好。
+        (function () {
+            var host = location.hostname;
+            if (host === 'localhost' || host === '127.0.0.1' || host === '0.0.0.0') {
+                window.CMS_ENV = 'development';
+            }
+        })();
+    </script>
+    <!-- 釘住版本：後台不能因為上游發版就換掉 -->
+    <script src="https://unpkg.com/decap-cms@3.8.3/dist/decap-cms.js"></script>
+    <!-- 預覽改成站上的樣子；只是長得像，真實網址要等部署 -->
+    <script src="/admin/preview.js"></script>
 </body>
 
 </html>
