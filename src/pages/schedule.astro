@@ -9,14 +9,12 @@
 import Base from '../layouts/Base.astro';
 import Timeline, { type TimelineItem } from '../components/Timeline.astro';
 import { getCollection, getEntry } from 'astro:content';
-import { published, warnIfDraft } from '../lib/cms';
 import { imageProps } from '../lib/img';
 import { getSettings } from '../lib/settings';
 
 const entry = await getEntry('singles', 'schedule');
 if (!entry || entry.data.kind !== 'schedule')
-  throw new Error('缺少 src/content/singles/schedule.md');
-warnIfDraft(entry, '/schedule/');
+  throw new Error(`缺少 src/content/singles/schedule.yml`);
 const { data } = entry;
 const settings = await getSettings();
 const hero = imageProps(data.hero.photo.src, data.hero.photo.alt, {
@@ -32,7 +30,7 @@ const monthDay = (iso: string) => {
   return `${Number(m)} 月 ${Number(d)} 日`;
 };
 
-const events = published(await getCollection('events')).sort((a, b) =>
+const events = (await getCollection('events')).sort((a, b) =>
   a.data.date.localeCompare(b.data.date),
 );
 const start = events[0]?.data.date;

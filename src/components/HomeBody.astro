@@ -2,12 +2,13 @@
 /**
  * 首頁區塊。
  *
- * 文字、照片與連結全部來自 `src/content/singles/home.md`（後台「固定頁面 → 首頁」），
+ * 文字、照片與連結全部來自 `src/content/singles/home.yml`（後台「固定頁面 → 首頁」），
  * 版位與 class 留在這裡。共修與課程兩份清單仍由 programme、events 集合帶出。
  */
 import type { CollectionEntry } from 'astro:content';
 import { getCollection } from 'astro:content';
-import { byOrder, published, upcoming } from '../lib/cms';
+import { byOrder, upcoming } from '../lib/cms';
+import { dayLabel, dayName, shortDate } from '../lib/date';
 import { imageProps } from '../lib/img';
 import { mapLinkFor } from '../lib/map';
 import { getSettings } from '../lib/settings';
@@ -20,20 +21,11 @@ const { data } = Astro.props;
 const settings = await getSettings();
 const map = mapLinkFor(settings);
 
-const programme = byOrder(published(await getCollection('programme')));
-const nextEvents = upcoming(published(await getCollection('events')))
+const programme = byOrder(await getCollection('programme'));
+const nextEvents = upcoming(await getCollection('events'))
   .filter((item) => item.data.time)
   .sort((a, b) => a.data.date.localeCompare(b.data.date))
   .slice(0, 4);
-const shortDate = (iso: string) => {
-  const [, m, d] = iso.split('-');
-  return `${Number(m)}/${d}`;
-};
-const weekday = ['日', '一', '二', '三', '四', '五', '六'];
-const dayName = (iso: string) => weekday[new Date(`${iso}T00:00:00Z`).getUTCDay()];
-const DAY_KEY = ['sun', 'mon', 'tue', 'wed', 'thu', 'fri', 'sat'];
-const dayLabel = (days: string[]) =>
-  days.map((day) => `週${weekday[DAY_KEY.indexOf(day)]}`).join('、');
 // label 自己已經寫了星期（「週三至週五」）就不再重複印一次，只留標籤；否則印星期，標籤接在後面
 const weekText = (days: string[], label?: string) =>
   label && /[週周]|星期|每日|每天/.test(label)
@@ -46,25 +38,25 @@ const hero = imageProps(data.hero.photo.src, data.hero.photo.alt, {
   phoneSizes: '100vw',
 });
 const visitPhoto = imageProps(data.visit.photo.src, data.visit.photo.alt, {
-  sizes: '(max-width: 1023px) 100vw, 45vw',
+  sizes: '(max-width: 639px) 160vw, (max-width: 1023px) 100vw, 60vw',
 });
 const [developPhoto, offerPhoto] = data.programme.photos;
 const develop = imageProps(developPhoto.src, developPhoto.alt, {
-  sizes: '(max-width: 1023px) 100vw, (max-width: 1279px) 46vw, 23vw',
+  sizes: '(max-width: 1023px) 100vw, (max-width: 1279px) 60vw, 55vw',
 });
 const offer = imageProps(offerPhoto.src, offerPhoto.alt, {
-  sizes: '(max-width: 1023px) 100vw, 23vw',
+  sizes: '(max-width: 1023px) 100vw, 55vw',
 });
 const [hallPhoto, bookPhoto, shrinePhoto] = data.place.photos;
-const hall = imageProps(hallPhoto.src, hallPhoto.alt, { sizes: '(max-width: 1023px) 100vw, 38vw' });
+const hall = imageProps(hallPhoto.src, hallPhoto.alt, { sizes: '(max-width: 1023px) 100vw, 50vw' });
 const books = imageProps(bookPhoto.src, bookPhoto.alt, {
-  sizes: '(max-width: 1023px) 100vw, 30vw',
+  sizes: '(max-width: 1023px) 100vw, 60vw',
 });
 const shrine = imageProps(shrinePhoto.src, shrinePhoto.alt, {
-  sizes: '(max-width: 1023px) 100vw, 22vw',
+  sizes: '(max-width: 1023px) 100vw, 50vw',
 });
 const signupPhoto = imageProps(data.signup.photo.src, data.signup.photo.alt, {
-  sizes: '(max-width: 1023px) 100vw, 45vw',
+  sizes: '(max-width: 1023px) 100vw, 60vw',
 });
 ---
 
@@ -144,7 +136,7 @@ const signupPhoto = imageProps(data.signup.photo.src, data.signup.photo.alt, {
           </ul>
         </div>
       </div>
-      <figure class="pl-photo span-6 start-7" style="--pl-r: 1.3333">
+      <figure class="pl-photo span-6 start-7" style="--pl-r: 1.3333" data-moment="picture-develops">
         <img {...visitPhoto} data-source="stand-in" data-subject="stand-in" />
       </figure>
     </div>
@@ -163,7 +155,7 @@ const signupPhoto = imageProps(data.signup.photo.src, data.signup.photo.alt, {
       </p>
     </div>
     <div class="grid">
-      <div class="span-8 programme-lists" data-tz="Asia/Taipei">
+      <div class="span-6 programme-lists" data-tz="Asia/Taipei">
         <div>
           <p class="t-label">共修</p>
           <ul class="rows">
@@ -200,8 +192,8 @@ const signupPhoto = imageProps(data.signup.photo.src, data.signup.photo.alt, {
           </ul>
         </div>
       </div>
-      <div class="span-4 programme-photos">
-        <figure class="develop" data-moment="picture-develops">
+      <div class="span-6 start-7 programme-photos">
+        <figure class="develop">
           <img {...develop} data-source="stand-in" data-subject="stand-in" />
         </figure>
         <figure class="offer-photo">
@@ -240,7 +232,7 @@ const signupPhoto = imageProps(data.signup.photo.src, data.signup.photo.alt, {
 <section class="section" id="signup" aria-labelledby="signup-h">
   <div class="wrap">
     <div class="grid grid--top">
-      <div class="span-5">
+      <div class="span-6">
         <div class="section-head">
           <h2 id="signup-h">{data.signup.heading}</h2>
           <p>{data.signup.lead}</p>

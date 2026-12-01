@@ -1,4 +1,5 @@
 @charset "UTF-8";
+@import url('/assets/palette.css');
 /*
   後台外觀：沿用網站本身的紙色、藏紅與藏黃。
   Decap 的 class 是 emotion 產生的，會夾著元件名（例如 AppHeader、ListCard），
@@ -7,24 +8,6 @@
   只動皮，不動結構：登入頁、頂列、側欄、清單卡片與編輯器的外框。
 */
 
-:root {
-  --paper: #f3ece0;
-  --paper-2: #faf5ea;
-  --paper-3: #fffdf8;
-  --surface: #e8dcc8;
-  --ink: #2a231e;
-  --muted: #6c5f52;
-  --line: #dbcbb3;
-  --maroon: #8a2b23;
-  --maroon-deep: #3d1e18;
-  --maroon-soft: #f0ddd6;
-  --on-maroon: #fff8ef;
-  --gold: #c8952a;
-  --gold-soft: #efdfba;
-  --radius: 10px;
-  --display: 'Zilla Slab', 'Noto Serif TC', Georgia, serif;
-  --text: 'Noto Sans TC', system-ui, -apple-system, 'Segoe UI', sans-serif;
-}
 
 /* ---------------------------------------------------------------- 底 */
 
@@ -75,7 +58,7 @@ html body #nc-root {
 #nc-root [class*='StyledAuthenticationPage'] {
   min-height: 100dvh;
   background:
-    radial-gradient(120% 90% at 50% 0%, var(--paper-3) 0%, var(--paper) 55%, #ece1d0 100%);
+    radial-gradient(120% 90% at 50% 0%, var(--paper-3) 0%, var(--paper) 55%, var(--paper-4) 100%);
 }
 
 /* Decap 的標誌：字吃墨色，D 記號吃藏紅 */

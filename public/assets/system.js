@@ -12,12 +12,10 @@
   - FAQ: every .faq answer is open (ST-47): a <details> in .faq is opened and stays open.
   - opening hours: <dl class="hours" data-tz="Europe/Berlin"> marks today's dt and dd .is-today in the
     venue's time zone (each dt names its days, "Mon to Fri", "Sat and Sun", "Daily", or carries
-    data-days="mon-fri" / "sat,sun"). The same data-days works on any row in any [data-tz] block (a
-    weekly list), and [data-date] rows dated the venue's today are marked too; <html data-today> and
-    data-today-date carry the day for the page's own CSS. Without data-tz no row is marked: never the
-    visitor's clock, and an .is-today written in the markup is taken out (it would be wrong six days a
-    week). A [data-open-now] line reads "現在開放，至 17:00" or "現在休館，週三 10:00 開" from them; <html
-    data-open> / data-closed say which.
+    data-days="mon-fri" / "sat,sun"). Without data-tz no row is marked: never the visitor's clock,
+    and an .is-today written in the markup is taken out (it would be wrong six days a week). A
+    [data-open-now] line reads "Open now, until 16:00" or "Closed, opens Tuesday at 7:30" from them, never from
+    hours marked data-assumed (the brief did not give them).
   - forms: form.form is checked on submit: aria-invalid and the reason under each field to fix, a status line, the
     focus on the first; sent by fetch only to its data-endpoint, and data-sent shown only once that answers
     (references/system.md, Forms).
@@ -159,16 +157,11 @@ function faq() {
   });
 }
 
-/* ------------------------------------------------------------------ today
-   the venue's today, never the visitor's clock: a [data-tz] block (a dl.hours, a rows list) marks each
-   [data-days] row that covers today .is-today, and each [data-date] row dated today. `<html data-today>`
-   and `data-today-date` carry the same for the page's own CSS. */
+/* ------------------------------------------------------------------ opening hours
+   today's row in the venue's time zone, from data-tz on the dl; never the visitor's clock */
 const DAYS = ['sun', 'mon', 'tue', 'wed', 'thu', 'fri', 'sat'];
-/* the labels are the client's words: 週三至週五 reads like "Wed to Fri" (an omitted data-days still works) */
-const CN_DAY = { 日: 'sun', 天: 'sun', 一: 'mon', 二: 'tue', 三: 'wed', 四: 'thu', 五: 'fri', 六: 'sat' };
-const cnDays = s => s.replace(/(?:週|周|星期|禮拜)\s*([日天一二三四五六])/g, (_, c) => ` ${CN_DAY[c]} `);
 function daySet(text) {
-  const t = cnDays(String(text || '').toLowerCase()).replace(/\bweekdays\b/g, 'mon to fri').replace(/\bweekends?\b/g, 'sat and sun');
+  const t = String(text || '').toLowerCase().replace(/\bweekdays\b/g, 'mon to fri').replace(/\bweekends?\b/g, 'sat and sun');
   if (/\b(daily|every day|all week|mon(day)?\s*(?:-|–|to)\s*sun(day)?)\b/.test(t)) return new Set(DAYS);
   const hits = [...t.matchAll(/\b(sun|mon|tue|wed|thu|fri|sat)[a-z]*\.?/g)];
   if (!hits.length) return null;
@@ -177,7 +170,7 @@ function daySet(text) {
     const a = DAYS.indexOf(hits[i][1]);
     const next = hits[i + 1];
     const between = next ? t.slice(hits[i].index + hits[i][0].length, next.index) : '';
-    if (next && /^\s*(?:-|–|—|~|～|至|到|to|till|until|through)\s*$/.test(between)) {
+    if (next && /^\s*(?:-|–|to|till|until|through)\s*$/.test(between)) {
       const b = DAYS.indexOf(next[1]);
       for (let d = a; ; d = (d + 1) % 7) { set.add(DAYS[d]); if (d === b) break; }
       i++;
@@ -186,40 +179,34 @@ function daySet(text) {
   return set;
 }
 function hours() {
-  const html = document.documentElement;
-  document.querySelectorAll('[data-tz]').forEach(root => {
-    root.querySelectorAll('.is-today').forEach(el => el.classList.remove('is-today'));
-    const tz = root.dataset.tz;
+  document.querySelectorAll('dl.hours').forEach(dl => {
+    dl.querySelectorAll('.is-today').forEach(el => el.classList.remove('is-today'));
+    const tz = dl.dataset.tz;
     if (!tz) return;
-    let today, iso;
-    try {
-      today = new Intl.DateTimeFormat('en-US', { weekday: 'short', timeZone: tz }).format(new Date()).slice(0, 3).toLowerCase();
-      iso = new Intl.DateTimeFormat('en-CA', { year: 'numeric', month: '2-digit', day: '2-digit', timeZone: tz }).format(new Date());
-    } catch { console.warn(`system.js: hours: unknown time zone ${tz}`); return; }
-    html.dataset.today ??= today;
-    html.dataset.todayDate ??= iso;
-    for (const el of root.querySelectorAll('[data-days], dt')) {
-      const days = daySet(el.dataset.days?.replace(/,/g, ' and ') ?? el.textContent);
+    let today;
+    try { today = new Intl.DateTimeFormat('en-US', { weekday: 'short', timeZone: tz }).format(new Date()).slice(0, 3).toLowerCase(); }
+    catch { console.warn(`system.js: hours: unknown time zone ${tz}`); return; }
+    for (const dt of dl.querySelectorAll('dt')) {
+      const days = daySet(dt.dataset.days ? dt.dataset.days.replace(/,/g, ' and ') : dt.textContent);
       if (!days?.has(today)) continue;
-      el.classList.add('is-today');
-      if (el.tagName === 'DT') {
-        for (let dd = el.nextElementSibling; dd && dd.tagName === 'DD'; dd = dd.nextElementSibling) dd.classList.add('is-today');
-      }
-    }
-    for (const el of root.querySelectorAll('[data-date]')) {
-      if (el.dataset.date === iso) el.classList.add('is-today');
+      dt.classList.add('is-today');
+      for (let dd = dt.nextElementSibling; dd && dd.tagName === 'DD'; dd = dd.nextElementSibling) dd.classList.add('is-today');
+      break;
     }
   });
   openNow();
 }
-/* [data-open-now] (the line beside a visit block's label) reads "現在開放，至 17:00" or "現在休館，週三
-   10:00 開" from the first dl.hours with data-tz, in the venue's time zone; its own text stands when the
-   hours cannot be read (no data-tz, a row without times) */
-const DAY_NAMES = { sun: '週日', mon: '週一', tue: '週二', wed: '週三', thu: '週四', fri: '週五', sat: '週六' };
+/* [data-open-now] (a line in the visit block or the hero's notice) reads "Open now, until 16:00" or
+   "Closed, opens Tuesday at 7:30" from the first dl.hours with data-tz, in the venue's time zone; its
+   own text stays when the hours cannot be read (no data-tz, a row without times) */
+const DAY_NAMES = { sun: 'Sunday', mon: 'Monday', tue: 'Tuesday', wed: 'Wednesday', thu: 'Thursday', fri: 'Friday', sat: 'Saturday' };
 function openNow() {
   const outs = document.querySelectorAll('[data-open-now]');
   const dl = document.querySelector('dl.hours[data-tz]');
   if (!outs.length || !dl) return;
+  // hours the brief does not give (data-assumed on the dl or a row) never say "Open now": a visitor would walk to a
+  // door that may be shut; the line keeps its own text (empty: nothing shows)
+  if (dl.matches('[data-assumed]') || dl.querySelector('[data-assumed]')) return;
   let parts;
   try {
     parts = Object.fromEntries(new Intl.DateTimeFormat('en-US', { weekday: 'short', hour: '2-digit', minute: '2-digit', hourCycle: 'h23', timeZone: dl.dataset.tz })
@@ -232,28 +219,22 @@ function openNow() {
       const days = daySet(dt.dataset.days ? dt.dataset.days.replace(/,/g, ' and ') : dt.textContent);
       if (!days?.has(DAYS[day])) continue;
       const dd = dt.nextElementSibling;
-      const m = dd && dd.tagName === 'DD' && dd.textContent.match(/(\d{1,2})(?:[:.](\d{2}))?\s*(?:to|-|–|—|~|～|至|到|until)\s*(\d{1,2})(?:[:.](\d{2}))?/);
+      const m = dd && dd.tagName === 'DD' && dd.textContent.match(/(\d{1,2})(?:[:.](\d{2}))?\s*(?:to|-|–|until)\s*(\d{1,2})(?:[:.](\d{2}))?/);
       return m ? { open: +m[1] * 60 + (+m[2] || 0), close: +m[3] * 60 + (+m[4] || 0), from: m[1] + (m[2] ? ':' + m[2] : ''), to: m[3] + (m[4] ? ':' + m[4] : ':00') } : { closed: true };
     }
     return null;
   };
-  const html = document.documentElement;
-  delete html.dataset.open;
-  delete html.dataset.closed;
   const t = span(today);
-  const open = !!t && !t.closed && nowMin >= t.open && nowMin < t.close;
   let text = null;
-  if (open) text = `現在開放，至 ${t.to}`;
+  if (t && !t.closed && nowMin >= t.open && nowMin < t.close) text = `Open now, until ${t.to}`;
   else {
     for (let k = 0; k < 8 && !text; k++) {
       const d = (today + k) % 7, s2 = span(d);
       if (!s2 || s2.closed || (k === 0 && nowMin >= s2.open)) continue;
-      text = `現在休館，${k === 0 ? '今天' : k === 1 ? '明天' : DAY_NAMES[DAYS[d]]} ${s2.from} 開`;
+      text = `Closed, opens ${k === 0 ? 'today' : k === 1 ? 'tomorrow' : DAY_NAMES[DAYS[d]]} at ${s2.from}`;
     }
   }
-  if (!text) return;
-  html.dataset[open ? 'open' : 'closed'] = '1';
-  outs.forEach(o => { o.textContent = text; });
+  if (text) outs.forEach(o => { o.textContent = text; });
 }
 
 /* ------------------------------------------------------------------ forms

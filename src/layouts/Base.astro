@@ -2,6 +2,7 @@
 // The prototype's one shell: head, nav, footer. Kit files live in public/assets and are
 // loaded from there as plain files.
 interface Close {
+  /** 空字串：這一頁的頁頭已經說過同一件事，頁尾不再放邀約段。 */
   head: string;
   line?: string;
   action: string;
@@ -31,6 +32,7 @@ const {
 
 import { getSettings } from '../lib/settings';
 import { mapLinkFor } from '../lib/map';
+import { imageProps } from '../lib/img';
 import Socials from '../components/Socials.astro';
 
 const settings = await getSettings();
@@ -49,6 +51,9 @@ const routes: Record<string, string> = {
 };
 const nav = settings.nav.map((item) => ({ ...item, href: routes[item.key] ?? '/' }));
 const year = new Date().getFullYear();
+const closePhoto = close.image
+  ? imageProps(close.image.src, close.image.alt, { sizes: '(max-width: 639px) 160vw, 120vw' })
+  : null;
 ---
 
 <!doctype html>
@@ -87,34 +92,10 @@ const year = new Date().getFullYear();
     <link rel="stylesheet" href="/assets/motion/motion.css" />
     <link rel="stylesheet" href="/assets/layout/layout.css" />
     <link rel="stylesheet" href="/assets/icons/icon.css" />
+    <link rel="stylesheet" href="/assets/site.css" />
+    <!-- 本頁的色票與字體：一定要在 system.css 之後，才蓋得過 kit 的預設 -->
+    <link rel="stylesheet" href="/assets/palette.css" />
     <style is:global>
-      :root {
-        /* 藏紅（maroon）與藏黃（gold）：紅是動作與帶狀地，黃只做線、點與標記 */
-        --p-bg: #f3ece0;
-        --p-surface: #e8dcc8;
-        --p-ink: #2a231e;
-        --p-muted: #6c5f52;
-        --p-accent: #8a2b23;
-        --p-accent-ink: #ffffff;
-        --p-action: #8a2b23;
-        --p-action-ink: #ffffff;
-        --p-gold: #c8952a;
-        --p-gold-ink: #7d5c0d;
-        /* the heavy ground: the same maroon taken down, with the gold as its light */
-        --p-inv-bg: #3d1e18;
-        --p-inv-surface: #4e2820;
-        --p-inv-ink: #f8f0e2;
-        --p-inv-muted: #d0b6a3;
-        --p-inv-accent: #e3b263;
-        --p-inv-accent-ink: #2b1611;
-        --p-inv-action: #e3b263;
-        --p-inv-action-ink: #2b1611;
-        --font-display: 'Zilla Slab', 'Noto Serif TC', Georgia, serif;
-        --font-text: 'Noto Sans TC', system-ui, sans-serif;
-        --display-weight: 400;
-        --display-tracking: -0.008em;
-        --display-tracking-xl: -0.012em;
-      }
       /* the face's own rhythm: Chinese lines need a little more air than the Latin default */
       h1,
       h2,
@@ -124,18 +105,35 @@ const year = new Date().getFullYear();
       .hero--place h1 {
         line-height: 1.24;
       }
-      /* the address moment: the district set large under the visit's h2, on the left line */
+      /* the headline runs the whole column, so a long h1 keeps to two rows instead of four; the
+         lead and the button stay in the right half under it */
+      @media (min-width: 1024px) {
+        :is(.hero--place, :root[data-type='place'] .hero--photo) .hero__text > h1 {
+          grid-column: 1 / -1;
+          grid-row: 1;
+        }
+        :is(.hero--place, :root[data-type='place'] .hero--photo) .hero__text > p {
+          max-width: 34em;
+        }
+      }
+      /* the address moment: the district set large under the visit's h2, on the left line.
+         Its rule is drawn by text-decoration, not the motion layer's gradient background, so the
+         wide line is not read as a band inside the section */
       .type-moment {
         margin: 8px 0 40px;
       }
       .type-moment a {
         display: block;
         color: var(--ink);
-        text-decoration: none;
-        font: 400 clamp(44px, 6.4vw, 96px)/1.12 var(--font-display);
+        font: 400 clamp(40px, 5.4vw, 82px)/1.06 var(--font-display);
         letter-spacing: -0.025em;
       }
-      .type-moment a {
+      /* :is(...) keeps the same (0,3,x) weight as the motion layer's link rule, which would
+         otherwise re-add its two gradient layers and read as a band */
+      html:not([data-motion='off']) .wrap p.type-moment a {
+        background-image: none;
+        background-size: 0 0;
+        padding-bottom: 0;
         text-decoration: underline;
         text-decoration-color: var(--p-gold);
         text-decoration-thickness: 6px;
@@ -144,6 +142,23 @@ const year = new Date().getFullYear();
       .type-moment a:hover {
         text-decoration-thickness: 10px;
         text-underline-offset: 14px;
+      }
+      /* a longer sentence (the contact page's lead names the street and the walk from the station):
+         a smaller step of the same face, so it holds one or two rows instead of a wall of type.
+         A wrapped link draws the rule under every row, so the rows stand further apart than the ink
+         needs and the rule sits close in: it clears the glyphs of the row below */
+      .type-moment--long a {
+        font-size: clamp(26px, 3.6vw, 56px);
+        line-height: 1.65;
+        letter-spacing: -0.015em;
+      }
+      html:not([data-motion='off']) .wrap p.type-moment--long a {
+        text-decoration-thickness: 3px;
+        text-underline-offset: 5px;
+      }
+      .type-moment--long a:hover {
+        text-decoration-thickness: 5px;
+        text-underline-offset: 5px;
       }
       /* the label of a row group carries the gold */
       .t-label {
@@ -171,11 +186,26 @@ const year = new Date().getFullYear();
       .ground-inverse .rows > li {
         border-bottom-color: color-mix(in oklab, var(--p-inv-ink) 22%, transparent);
       }
-      /* the visit panel on the surface, the photograph beside it */
+      /* the visit and signup grids take the screen under the head, their photograph to the foot */
+      #visit .grid,
+      #signup .grid {
+        flex: 1 1 0;
+        min-height: 0;
+      }
+      /* the visit panel on the surface: its words keep a gutter off the box's edges */
       .visit {
         background: var(--surface);
         border-top: 4px solid var(--p-gold);
-        padding: 40px;
+        padding: 32px 28px;
+      }
+      /* 社群圖示是深色的官方檔：在藏紅頁尾、品牌帶這類深色地上放成淺色圓底，圖示才看得見 */
+      :is(.ground-brand, .ground-inverse) .socials a {
+        background: var(--p-bg);
+        border-color: transparent;
+        color: var(--p-ink);
+      }
+      :is(.ground-brand, .ground-inverse) .socials a:hover {
+        background: #fff;
       }
       .visit__cols {
         align-items: start;
@@ -192,6 +222,12 @@ const year = new Date().getFullYear();
         font-size: var(--t-body);
         letter-spacing: 0;
       }
+      /* 社群那一段：與上面的規則列隔開，圖示一排在左線 */
+      .visit__socials {
+        margin-top: var(--s-5);
+        display: grid;
+        gap: var(--s-3);
+      }
       /* the visit rows take .rows' bottom rule, not their own top one as well */
       #visit .visit__rows > li {
         border-top: 0;
@@ -201,7 +237,7 @@ const year = new Date().getFullYear();
           grid-template-columns: minmax(0, 1fr);
         }
         .visit {
-          padding: 32px;
+          padding: 32px 20px;
         }
         /* the panel is only half the row here: the label sits over its value, or the narrow name
            column squeezes the label to a glyph a line */
@@ -236,10 +272,11 @@ const year = new Date().getFullYear();
       }
       /* the two lists sit side by side on the left, a pair of photographs stacked on the right:
          the band is picture and words, not empty maroon */
+      /* the two lists sit side by side on the left, a pair of photographs stacked on the right:
+         the band is picture and words, not empty maroon */
       .programme-lists {
         display: grid;
-        grid-template-columns: repeat(2, minmax(0, 1fr));
-        gap: 0 40px;
+        gap: 0 var(--gutter);
         align-items: stretch;
       }
       /* each list runs the band's height, one line per row, so the words and the pictures end together */
@@ -314,24 +351,51 @@ const year = new Date().getFullYear();
          內頁是給人讀的，所以段落取自己內容的高度（照片照樣撐得住），內距也收一半；
          下一段的標題於是永遠貼在折線下，那半行字就是「還有下文」的暗示。首頁不受影響。 */
       html:has(> body > main > :is(.hero--head, .page-top)) {
-        --inner-pad: clamp(48px, 5.5vh, 72px);
+        --inner-pad: clamp(36px, 4svh, 56px);
       }
       html:has(> body > main > :is(.hero--head, .page-top))
         main
         > section:not(.hero, .hero--head, .page-top) {
         height: auto;
         min-height: 0;
+        --h: 1;
+        padding-block: var(--inner-pad);
+      }
+      /* 手機與收尾段也一樣：不為湊滿螢幕而留白（system.css 的 min-height 在這之後，
+         所以要用一樣或更高的權重蓋掉） */
+      @media (max-width: 639px) {
+        html:has(> body > main > :is(.hero--head, .page-top))
+          :is(main > section:not(.hero, .hero--head, .page-top), footer.closing) {
+          height: auto;
+          min-height: 0;
+        }
+      }
+      /* 內頁的頁尾收尾段（還有想問的就寫信）：文字加一張帶狀照片，一樣不撐滿螢幕；
+         手機的固定操作列只在整個頁面的最後讓開一次 */
+      html:has(> body > main > :is(.hero--head, .page-top)) footer.closing {
+        height: auto;
+        min-height: 0;
         padding-block: var(--inner-pad) calc(var(--inner-pad) + var(--bar));
+      }
+      /* 內頁的段落沒有固定高度，取 1fr 的格子會塌成 0，內容整個疊到下一段身上；
+         改成依內容的高度，照片用自己的比例撐開 */
+      html:has(> body > main > :is(.hero--head, .page-top))
+        main
+        :is(#visit, #signup)
+        :is(.grid, .fill) {
+        flex: 0 0 auto;
+        min-height: 0;
       }
       /* 只有一句話或一個按鈕的收尾段：再收一次，不讓它獨占一屏的空地 */
       html:has(> body > main > :is(.hero--head, .page-top)) main > section.section--short {
-        --inner-pad: clamp(32px, 3.6vh, 52px);
+        --inner-pad: clamp(28px, 3.2svh, 44px);
       }
       /* 頁頭也讓出底部：title 加一兩行話撐不滿一屏，一屏的空地會把下面的內容推走
          （about 的第一屏自己算高度，排除） */
       html:has(> body > main > :is(.hero--head, .page-top)) main > .hero--head:not(.story-hero) {
         height: auto;
-        min-height: min(78svh, 560px);
+        min-height: 0;
+        padding-bottom: calc(var(--s-7) + var(--bar));
       }
       /* the legal row: the year on the left edge, the links in one run */
       .footer__legal p {
@@ -370,6 +434,30 @@ const year = new Date().getFullYear();
         aspect-ratio: auto;
         border-radius: var(--r-lg);
       }
+      /* the trio takes the screen under the head, its photographs down to the section's foot */
+      #place .grid.trio {
+        flex: 1 1 0;
+        min-height: 0;
+      }
+      .trio > .pl-photo {
+        height: auto;
+        min-height: 200px;
+      }
+      /* the signup photograph runs the section's height, so the screen is picture, not air */
+      .signup-photo {
+        align-self: stretch;
+        height: 100%;
+      }
+      .signup-photo > img {
+        width: 100%;
+        height: 100%;
+        aspect-ratio: auto;
+        object-fit: cover;
+      }
+      /* a section's last row ends without a rule: air, not a line, parts it from the next section */
+      .rows > li:last-child {
+        border-bottom: 0;
+      }
       /* under 1024 the page is a phone's stack: the space trio goes (its photographs sit in the
          gallery), the signup keeps only its words, and each section stays one screen */
       @media (max-width: 1023px) {
@@ -397,10 +485,57 @@ const year = new Date().getFullYear();
         .programme-photos {
           grid-column: auto / span 6;
         }
+        /* the visit is one screen here: the panel and its photograph side by side, shorter frames */
+        #visit .grid {
+          display: grid;
+          grid-template-columns: minmax(0, 1fr) minmax(0, 0.75fr);
+          flex: 1 1 0;
+          min-height: 0;
+          gap: 32px;
+        }
+        #visit .grid > * {
+          grid-column: auto;
+          width: auto;
+        }
+        #visit .pl-photo {
+          height: auto;
+          min-height: 260px;
+        }
+        #visit .pl-photo > img {
+          width: 100%;
+          height: 100%;
+          aspect-ratio: auto;
+          object-fit: cover;
+        }
+        /* the signup is words, then its photograph down to the section's foot: no dead air above
+           the closing section */
+        #signup .grid {
+          display: flex;
+          flex-direction: column;
+          flex: 1 1 0;
+          min-height: 0;
+          gap: 32px;
+        }
+        #signup .grid > * {
+          grid-column: auto;
+          width: 100%;
+        }
+        #signup .signup-photo {
+          flex: 1 1 0;
+          height: auto;
+          min-height: 220px;
+        }
+        /* the closing keeps its one screen: the head, its picture, then the links */
+        footer.closing > .wrap {
+          row-gap: var(--s-6);
+        }
+        .closing__cta {
+          gap: var(--s-4);
+        }
       }
       @media (max-width: 1023px) and (min-width: 640px) {
         .programme-lists {
-          gap: 0 24px;
+          gap: 0 var(--gutter);
         }
       }
       /* a section whose stacked content needs two screens says so; --hm is the phone's own count */
@@ -419,10 +554,9 @@ const year = new Date().getFullYear();
         .section.tall-band {
           --h: 1;
         }
-        /* a phone has no hover and no strip: 64px of the band under the hero stay at the fold,
-           so the screen does not end on the button as if the page stopped there */
+        /* a phone has no hover and no strip: the hero ends at the fold so it is the first screen alone */
         main > .hero--place:has(> .hero__bg[data-phone-fill]) {
-          min-height: calc(100svh - 64px);
+          min-height: 100svh;
         }
         /* an inner page's head is words only: a phone does not want a screen of empty ground under
            them, so the head ends with its words and the next section's own 96px opens the fold */
@@ -435,15 +569,15 @@ const year = new Date().getFullYear();
           height: auto;
         }
         /* the programme is words first and one photograph under them: two 158px halves squeeze
-           a list to a character a line, so the lists take the row and the band grows past the
-           screen instead of crushing both into it */
+           a list to a character a line, so the lists take the row and the band takes two screens
+           instead of crushing both into one */
         #programme {
-          height: auto;
-          min-height: auto;
+          --hm: 2;
         }
         /* the band no longer has a definite height to divide, so the grid takes its own content */
         #programme .grid {
-          flex: 1 0 auto;
+          flex: 1 1 0;
+          min-height: 0;
         }
         /* the two lists run one under the other: in halves a title wraps to two lines and a row
            to a third of a screen */
@@ -463,30 +597,106 @@ const year = new Date().getFullYear();
         .type-moment {
           margin: 4px 0 20px;
         }
+        /* a phone sets the address at 44px, where two rows are likely: the rows stand apart enough
+           for the rule under one of them to clear the next */
         .type-moment a {
           font-size: 44px;
+          line-height: 1.4;
         }
-        /* the visit keeps one photograph under the panel */
+        html:not([data-motion='off']) .wrap p.type-moment a {
+          text-decoration-thickness: 3px;
+          text-underline-offset: 6px;
+        }
+        .type-moment a:hover {
+          text-decoration-thickness: 5px;
+          text-underline-offset: 6px;
+        }
+        .type-moment--long a {
+          font-size: 26px;
+          line-height: 1.75;
+        }
+        /* the visit carries two phone screens: the address and the panel, then the photograph down to
+           the section's foot, so the screen is a picture and not an empty band */
+        #visit {
+          --hm: 2;
+        }
+        #visit .grid {
+          display: flex;
+          flex-direction: column;
+          gap: 28px;
+          flex: 1 1 0;
+          min-height: 0;
+        }
+        #visit .grid > *,
+        #signup .grid > * {
+          grid-column: auto;
+          width: 100%;
+        }
+        /* the visit keeps one photograph filling the second screen */
         #visit .pl-photo {
-          grid-column: auto / span 12;
-          height: 180px;
+          position: relative;
+          flex: 1 1 0;
+          height: auto;
+          min-height: 300px;
+          overflow: hidden;
         }
         #visit .pl-photo > img {
+          position: absolute;
+          inset: 0;
           width: 100%;
           height: 100%;
+          max-width: none;
+          max-height: none;
+          aspect-ratio: auto;
+          object-fit: cover;
+        }
+        /* the signup keeps its words, then one photograph down to the section's foot */
+        #signup .grid {
+          display: flex;
+          flex-direction: column;
+          gap: 28px;
+          flex: 1 1 0;
+          min-height: 0;
+        }
+        #signup .signup-photo {
+          position: relative;
+          flex: 1 1 0;
+          height: auto;
+          min-height: 260px;
+          overflow: hidden;
+        }
+        #signup .signup-photo > img {
+          position: absolute;
+          inset: 0;
+          width: 100%;
+          height: 100%;
+          max-width: none;
+          max-height: none;
           aspect-ratio: auto;
           object-fit: cover;
         }
         #visit .visit {
-          padding: 24px;
+          padding: 24px 20px;
         }
-        /* two rows a group is enough for a thumb's screen, and the lit lamps take the row's tail */
+        /* two rows a group is enough for a thumb's screen; one photograph under the lists keeps the
+           band a picture, not a wall of maroon */
         #programme .rows li:nth-child(4),
         #programme .offer-photo {
           display: none;
         }
-        .programme-photos {
+        #programme .programme-photos {
           grid-template-rows: 1fr;
+          height: auto;
+          min-height: 240px;
+          flex: 1 1 0;
+        }
+        #programme .develop > img {
+          aspect-ratio: auto;
+          height: 100%;
+        }
+        /* the lists do not stretch to the band here: the photograph takes the slack instead */
+        #programme .programme-lists > div {
+          flex: 0 0 auto;
         }
         #programme .develop > img {
           aspect-ratio: auto;
@@ -604,36 +814,34 @@ const year = new Date().getFullYear();
     <footer
       class:list={['footer', 'closing', band && 'ground-brand']}
       id="contact"
-      aria-labelledby="close-h"
+      aria-labelledby={close.head ? 'close-h' : undefined}
+      aria-label={close.head ? undefined : '聯絡資訊'}
     >
       <div class="wrap">
-        <div class="closing__cta close--photo">
-          <div class="section-head--split">
-            <div>
-              <h2 id="close-h">{close.head}</h2>
-              {close.line && <p class="t-lead">{close.line}</p>}
-            </div>
-            <a class="btn btn--primary" href={close.href}>
-              {close.action}
-              <svg class="m-arrow" viewBox="0 0 12 12" aria-hidden="true">
-                <path class="m-arrow__stem" d="M1 6h8"></path>
-                <path class="m-arrow__head" d="M4.5 2.5 8 6l-3.5 3.5"></path>
-              </svg>
-            </a>
-          </div>
-          {
-            close.image && (
-              <div class="close__media">
-                <img
-                  src={close.image.src}
-                  alt={close.image.alt}
-                  loading="lazy"
-                  style={`--pos: ${close.image.pos ?? '50% 50%'}`}
-                />
+        {
+          close.head && (
+            <div class="closing__cta close--photo">
+              <div class="section-head--split">
+                <div>
+                  <h2 id="close-h">{close.head}</h2>
+                  {close.line && <p class="t-lead">{close.line}</p>}
+                </div>
+                <a class="btn btn--primary" href={close.href}>
+                  {close.action}
+                  <svg class="m-arrow" viewBox="0 0 12 12" aria-hidden="true">
+                    <path class="m-arrow__stem" d="M1 6h8" />
+                    <path class="m-arrow__head" d="M4.5 2.5 8 6l-3.5 3.5" />
+                  </svg>
+                </a>
               </div>
-            )
-          }
-        </div>
+              {close.image && closePhoto && (
+                <div class="close__media">
+                  <img {...closePhoto} style={`--pos: ${close.image.pos ?? '50% 50%'}`} />
+                </div>
+              )}
+            </div>
+          )
+        }
         <div class="closing__links">
           <div class="grid">
             <div class="span-6 stack-4">
@@ -678,14 +886,29 @@ const year = new Date().getFullYear();
               </dl>
             </div>
           </div>
-          <div class="footer__legal">
-            <p>© {year} 雪謙台灣</p>
-            <p class="footer__legal-links">
-              <a href="/privacy/">隱私</a>
-              <a href="/terms/">條款</a>
-            </p>
-          </div>
+          {
+            close.head && (
+              <div class="footer__legal">
+                <p>© {year} 雪謙台灣</p>
+                <p class="footer__legal-links">
+                  <a href="/privacy/">隱私</a>
+                  <a href="/terms/">條款</a>
+                </p>
+              </div>
+            )
+          }
         </div>
+        {
+          !close.head && (
+            <div class="footer__legal">
+              <p>© {year} 雪謙台灣</p>
+              <p class="footer__legal-links">
+                <a href="/privacy/">隱私</a>
+                <a href="/terms/">條款</a>
+              </p>
+            </div>
+          )
+        }
       </div>
     </footer>
 
@@ -694,6 +917,7 @@ const year = new Date().getFullYear();
     </nav>
 
     <script type="module" src="/assets/system.js"></script>
+    <script type="module" src="/assets/site.js"></script>
     <script type="module" src="/assets/motion/motion.js"></script>
     <script type="module" src="/assets/layout/layout.js"></script>
     {band && <script type="module" src="/assets/moments/moments.js" />}

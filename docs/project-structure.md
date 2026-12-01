@@ -5,7 +5,7 @@ src/worker.ts         Worker 入口；只處理 /auth、/callback，其餘交 AS
 src/pages/            頁面與動態路由
 src/content/          內容集合（news、events、albums、singles…）
 src/content.config.ts 內容集合 schema 與 loader
-src/lib/              cms（發佈／排序）、settings（預設值合併）、img（srcset）、routes
+src/lib/              albums（相簿查詢）、aside（頁尾文案）、cms（排序）、date（日期格式）、img（srcset）、map（地圖連結）、routes（固定路由）、settings（預設值合併）
 src/layouts/          Base 版面
 src/components/       區塊元件（Rows、Hours、LegalPage、HomeBody…）
 scripts/media.mjs     圖片管線：縮圖、hash 變體、sidecar 索引
@@ -13,6 +13,7 @@ scripts/check-cms.mjs 檢查 schema 與 config.yml 是否一致
 public/admin/         Decap CMS 入口與設定
 public/uploads/       CMS 上傳的原始圖
 public/assets/        CSS、JS、舊站素材
+  palette.css         唯一的顏色與字體來源（site/admin/preview 都 import；不改它別寫 hex）
 docs/                 文件
 wrangler.toml         Worker 名稱、靜態資源 binding、非機密變數
 ```

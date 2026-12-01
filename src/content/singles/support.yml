@@ -1,3 +1,4 @@
+kind: listing
 title: 護持及捐贈：教育基金、建寺與結夏安居供養
 description: 三項護持計畫：佛學院教育基金、比丘尼寺建寺、結夏安居供養。各自一份表單，款項用途分開。
 heading: 護持及捐贈
@@ -18,5 +19,3 @@ ledgerLead: 布告板貼在知客桌旁，影本可以索取。
 ledgerPhoto:
   src: /uploads/lungta-river.jpg
   alt: 河谷邊的岩石上，兩人抬手撒出風馬旗
-
-draft: false

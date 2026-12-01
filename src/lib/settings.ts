@@ -5,6 +5,9 @@ import { getEntry } from 'astro:content';
  *
  * 讀 `src/content/settings/general.yml`，缺檔或缺欄位時一律補上目前站上的文案，
  * 讓建置不會因為設定檔不完整而失敗。值只放「每個頁面都會用到的東西」。
+ *
+ * 清單型欄位（`address_lines`、`hours`、`visit_notes`、`nav`、`social`）一律看長度：
+ * 空清單＝沒填＝用預設。要「關掉」某一段，把該欄位整行刪掉、由樣板判斷。
  */
 
 export interface Row {
@@ -64,21 +67,36 @@ const DEFAULTS: Settings = {
 
 let cached: Promise<Settings> | null = null;
 
-/** 取全站設定；任何缺漏都以預設值補齊。 */
+/** 取一份設定檔的資料；缺檔回空物件。 */
+async function readSettings(id: string): Promise<Record<string, unknown>> {
+  const entry = await getEntry('settings', id);
+  return (entry?.data ?? {}) as Record<string, unknown>;
+}
+
+/** 取全站設定；任何缺漏都以預設值補齊。設定分散在 general／hours／nav／social 四檔。 */
 export function getSettings(): Promise<Settings> {
   cached ??= (async () => {
-    const entry = await getEntry('settings', 'general');
-    const data = (entry?.data ?? {}) as Partial<Settings>;
+    const [general, hours, nav, social] = await Promise.all([
+      readSettings('general'),
+      readSettings('hours'),
+      readSettings('nav'),
+      readSettings('social'),
+    ]);
+    const data = general as Partial<Settings>;
     return {
       ...DEFAULTS,
       ...data,
       map_url: data.map_url ?? DEFAULTS.map_url,
       address_lines: data.address_lines?.length ? data.address_lines : DEFAULTS.address_lines,
-      hours: data.hours?.length ? data.hours : DEFAULTS.hours,
+      hours: (hours.hours as Settings['hours'])?.length
+        ? (hours.hours as Settings['hours'])
+        : DEFAULTS.hours,
       visit_notes: data.visit_notes?.length ? data.visit_notes : DEFAULTS.visit_notes,
       cta: data.cta ?? DEFAULTS.cta,
-      nav: data.nav?.length ? data.nav : DEFAULTS.nav,
-      social: data.social ?? DEFAULTS.social,
+      nav: (nav.nav as Settings['nav'])?.length ? (nav.nav as Settings['nav']) : DEFAULTS.nav,
+      social: (social.social as Settings['social'])?.length
+        ? (social.social as Settings['social'])
+        : DEFAULTS.social,
     };
   })();
   return cached;

@@ -1,7 +1,8 @@
+kind: listing
 title: 最新消息：公告與進度
 description: 中心近期公告：整修、譯經進度、供燈登記與志工需求。新的在上。
 heading: 最新消息
-intro: 新的在上，舊的留在頁尾。
+intro: 新的在上，較舊的往後翻頁。
 head: 有事想問，寫信就好
 line: 公告之外的問題，我們在一天內回覆。
 action: 寫信給我們
@@ -10,5 +11,3 @@ image:
   src: /uploads/hall-listening.jpg
   alt: 佛堂裡坐滿聽講的信眾
   pos: 50% 50%
-
-draft: false

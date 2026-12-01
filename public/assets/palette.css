@@ -1,0 +1,55 @@
+@charset "UTF-8";
+/*
+  全站唯一的顏色與字體來源。正式頁面（Base.astro）、後台（admin.css）與後台預覽
+  （preview.css）都只 import 這一個檔，別的地方不再寫 hex。
+
+  藏紅（maroon）與藏黃（gold）：紅是動作與帶狀地，黃只做線、點與標記。
+  變更顏色只改這裡；`pnpm check` 會擋下在別處寫 hex 的改動。
+*/
+
+:root {
+  --p-bg: #f3ece0;
+  --p-surface: #e8dcc8;
+  --p-ink: #2a231e;
+  --p-muted: #6c5f52;
+  --p-accent: #8a2b23;
+  --p-accent-ink: #ffffff;
+  --p-action: #8a2b23;
+  --p-action-ink: #ffffff;
+  --p-gold: #c8952a;
+  --p-gold-ink: #7d5c0d;
+  /* the heavy ground: the same maroon taken down, with the gold as its light */
+  --p-inv-bg: #3d1e18;
+  --p-inv-surface: #4e2820;
+  --p-inv-ink: #f8f0e2;
+  --p-inv-muted: #d0b6a3;
+  --p-inv-accent: #e3b263;
+  --p-inv-accent-ink: #2b1611;
+  --p-inv-action: #e3b263;
+  --p-inv-action-ink: #2b1611;
+  --font-display: 'Zilla Slab', 'Noto Serif TC', Georgia, serif;
+  --font-text: 'Noto Sans TC', system-ui, sans-serif;
+  --display-weight: 400;
+  --display-tracking: -0.008em;
+  --display-tracking-xl: -0.012em;
+
+  /* 後台與預覽用的別名：同一批顏色，換個好讀的名字 */
+  --paper: var(--p-bg);
+  --paper-2: #faf5ea;
+  --paper-3: #fffdf8;
+  --paper-4: #ece1d0;
+  --surface: var(--p-surface);
+  --ink: var(--p-ink);
+  --muted: var(--p-muted);
+  --line: #dbcbb3;
+  --maroon: var(--p-accent);
+  --maroon-deep: var(--p-inv-bg);
+  --maroon-soft: #f0ddd6;
+  --on-maroon: #fff8ef;
+  --gold: var(--p-gold);
+  --gold-ink: var(--p-gold-ink);
+  --gold-soft: #efdfba;
+  --display: var(--font-display);
+  --text: var(--font-text);
+  --radius: 10px;
+}

@@ -1,0 +1,11 @@
+kind: hours
+hours:
+  - days: 週三至週五
+    text: 10:00 至 17:00
+    attr: wed-fri
+  - days: 週六、週日
+    text: 09:00 至 17:00
+    attr: sat,sun
+  - days: 週一、週二
+    text: 休館
+    attr: mon,tue

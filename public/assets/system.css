@@ -286,34 +286,6 @@ footer.closing > :is(img, video, canvas, picture).layer {
 }
 main > :is(section, .section) > picture.layer > img { width: 100%; height: 100%; object-fit: cover; }
 
-/* ---------------------------------------------------------------- no hero: the content on the first screen
-   A listing page (news, gallery, library, contact, support) skips the hero: the h1 is a page head at the
-   top of the first screen, a rule under it, and the content follows at once, so the first shot shows the
-   news, the first album or the first book, never an empty opening. The section grows with its content.
-     <section class="section page-top"><div class="wrap"><div class="page-head">
-       <h1>..</h1><p>one line</p></div></div></section>   then the content's own sections
-   (its padding-top clears the fixed header, its padding-bottom is the one gap to the content below). */
-main > :is(section, .section).page-top {
-  height: auto; min-height: 0;
-  padding-top: calc(var(--nav) + var(--s-5)); padding-bottom: var(--s-6);
-}
-@media (min-width: 1024px) {
-  main > :is(section, .section).page-top { padding-top: calc(var(--nav) + var(--s-7)); }
-}
-main > :is(section, .section).page-top + :is(section, .section) { height: auto; padding-top: 0; }
-.page-head { display: grid; gap: var(--s-2); padding-bottom: var(--s-5); border-bottom: 1px solid var(--line-strong); }
-.page-head > :is(h1, h2) { font-size: var(--t-h1); }
-.page-head > p { max-width: 34em; font-size: var(--t-small); color: var(--muted); }
-/* a jump from a list to one of its items lands under the fixed header, not behind it */
-main > :is(section, .section)[id] { scroll-margin-top: calc(var(--nav) + var(--s-5)); }
-
-/* an article's body (a news item): the last block of a page, so it ends where its text does. A short
-   piece would otherwise leave a screen of empty ground between the text and the footer. */
-main > :is(section, .section).page-body {
-  height: auto; min-height: 0;
-  padding-top: var(--s-6); padding-bottom: var(--s-9);
-}
-
 /* the hero: exactly the first screen, the fixed header over its top. Its words start --hgap under the
    header (--photo adds a full-bleed photograph's height above them on a place); its content ends
    --hpadb above the fold, and nothing of the next section shows, at 1440, 1024, 820 and 390.
@@ -970,10 +942,6 @@ html[data-tone="dark"] .footer--dark {
 .hours dt { color: var(--ink); } .hours dd { margin: 0; }
 .hours .is-today { font-weight: 500; }
 .hours dt.is-today::after { content: ""; display: inline-block; width: 6px; height: 6px; margin-left: var(--s-2); border-radius: 999px; background: var(--accent); vertical-align: 0.2em; }
-/* the same marker on a .rows list (a weekly programme, [data-days] inside a [data-tz] block): today's
-   name is bold and its title takes the dot, the rest of the list stays quiet */
-.rows li.is-today .rows__name { font-weight: 500; }
-.rows li.is-today .rows__title::after { content: ""; display: inline-block; width: 6px; height: 6px; margin-left: var(--s-2); border-radius: 999px; background: var(--accent); vertical-align: 0.2em; }
 /* the visit block (a place, sections.md), on the container's lines. Open by default: the words on the page ground,
    no box (a box as wide as the section on a ground of its own reads as a band to the rhythm check, and a phone's
    padding moves its words off the left line). .visit--card is the panel on --g-alt for the full page, where it
@@ -1003,8 +971,6 @@ html[data-tone="dark"] .footer--dark {
 .visit__rows > li { display: flex; align-items: center; justify-content: space-between; gap: var(--s-5); min-height: 44px; border-top: 1px solid var(--line); }
 .visit__rows > li > :first-child { color: var(--muted); }
 .visit__rows > li > :last-child { text-align: right; }
-.visit__socials { display: flex; align-items: center; gap: var(--s-5); flex-wrap: wrap; min-height: 44px; padding-block: var(--s-3); border-top: 1px solid var(--line); }
-.visit__socials > .t-label { margin: 0; }
 @media (min-width: 1024px) {
   .visit--card { --bg: var(--p-surface); --surface: var(--p-bg); --card: var(--p-bg); background: var(--bg); border-radius: var(--r-lg); padding: var(--s-7); }
 }
@@ -1360,25 +1326,3 @@ main > .photo-band--hero:first-child > .photo-band__text { padding-top: calc(var
 .stack-4 > * + * { margin-top: var(--s-4); }
 .stack-5 > * + * { margin-top: var(--s-5); }
 .stack-6 > * + * { margin-top: var(--s-6); }
-
-/* ---------------------------------------------------------------- cms prose
-   Markdown 只開放段落、清單、連結、粗體、行內程式。其餘（section 順序、class、圖片比例）留在版型。
-   The writing keeps the page's measure and rhythm; headings inside a body are one step under the section's. */
-.prose { max-width: 62ch; }
-.prose > :first-child { margin-top: 0; }
-.prose > * + * { margin-top: var(--s-4); }
-.prose h2 { font-size: var(--t-h3); line-height: 1.2; margin-top: var(--s-7); }
-.prose h3 { font-size: var(--t-card); font-family: var(--font-text); font-weight: 500; line-height: 1.4; margin-top: var(--s-6); }
-.prose :is(ul, ol) { padding-left: 1.4em; }
-.prose li + li { margin-top: var(--s-2); }
-.prose ul { list-style: disc; }
-.prose ol { list-style: decimal; }
-.prose a { text-decoration: underline; text-decoration-color: var(--line-strong); text-underline-offset: 3px; }
-.prose a:hover { text-decoration-color: var(--ink); }
-.prose strong { font-weight: 500; }
-.prose code { font-family: var(--font-mono); font-size: .95em; }
-.prose hr { border: 0; border-top: 1px solid var(--line); margin-block: var(--s-6); }
-.prose blockquote { margin-inline: 0; padding-left: var(--s-4); border-left: 2px solid var(--p-gold); color: var(--muted); }
-
-/* the small print under a row's name (the row helper's <small>) */
-.rows__name small { display: block; margin-top: var(--s-1); font-size: var(--t-small); font-weight: 400; line-height: 1.5; color: var(--muted); }

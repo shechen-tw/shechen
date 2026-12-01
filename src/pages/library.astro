@@ -1,12 +1,12 @@
 ---
 import Base from '../layouts/Base.astro';
 import { getCollection } from 'astro:content';
-import { byOrder, published } from '../lib/cms';
+import { byOrder } from '../lib/cms';
 import { getAside } from '../lib/aside';
 
 const close = await getAside('library');
 
-const books = byOrder(published(await getCollection('books'))).map((entry) => entry.data);
+const books = byOrder(await getCollection('books')).map((entry) => entry.data);
 ---
 
 <Base title={close.title} desc={close.description} current="library" close={close}>

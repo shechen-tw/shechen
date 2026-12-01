@@ -6,7 +6,6 @@ summary: 磨石子地坪有七處隆起，打除重鋪三週；共修移到關�
 cover:
   src: /uploads/hall-listening.jpg
   alt: 佛堂裡坐滿聽講的信眾
-draft: false
 ---
 
 佛堂的磨石子地坪有七處隆起，師傅判斷是早年的水泥砂漿層失效。12/25 起打除重鋪，工期三週。

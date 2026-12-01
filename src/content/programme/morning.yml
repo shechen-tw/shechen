@@ -1,6 +1,6 @@
+slug: morning
 order: 1
 title: 晨間禪修
 days: [wed, thu, fri]
 label: 週三至週五
 time: '07:00'
-draft: false

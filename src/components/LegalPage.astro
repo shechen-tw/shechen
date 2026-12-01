@@ -3,7 +3,6 @@ import Base from '../layouts/Base.astro';
 import Rows from './Rows.astro';
 import { getEntry } from 'astro:content';
 import { getSettings } from '../lib/settings';
-import { warnIfDraft } from '../lib/cms';
 
 interface Props {
   slug: 'terms' | 'privacy';
@@ -11,8 +10,7 @@ interface Props {
 
 const { slug } = Astro.props;
 const entry = await getEntry('singles', slug);
-if (!entry || entry.data.kind !== 'legal') throw new Error(`缺少 src/content/singles/${slug}.md`);
-warnIfDraft(entry, `/${slug}/`);
+if (!entry || entry.data.kind !== 'legal') throw new Error(`缺少 src/content/singles/${slug}.yml`);
 const { data } = entry;
 const settings = await getSettings();
 const mailHref = `mailto:${settings.contact_email}`;

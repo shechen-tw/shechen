@@ -1,17 +1,15 @@
 ---
 /**
- * 首頁：版面固定，文字與照片來自 `src/content/singles/home.md`（後台可編輯）。
+ * 首頁：版面固定，文字與照片來自 `src/content/singles/home.yml`（後台可編輯）。
  */
 import Base from '../layouts/Base.astro';
 import HomeBody from '../components/HomeBody.astro';
 import { getEntry } from 'astro:content';
 import { getSettings } from '../lib/settings';
-import { warnIfDraft } from '../lib/cms';
 
 const settings = await getSettings();
 const entry = await getEntry('singles', 'home');
-if (!entry || entry.data.kind !== 'home') throw new Error('缺少 src/content/singles/home.md');
-warnIfDraft(entry, '/');
+if (!entry || entry.data.kind !== 'home') throw new Error('缺少 src/content/singles/home.yml');
 const { data } = entry;
 ---
 

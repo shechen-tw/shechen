@@ -1,12 +1,12 @@
 ---
 import Base from '../../layouts/Base.astro';
 import { getCollection, render } from 'astro:content';
-import { published } from '../../lib/cms';
+import { longDate } from '../../lib/date';
 import { imageProps } from '../../lib/img';
 import { getSettings } from '../../lib/settings';
 
 export async function getStaticPaths() {
-  const entries = published(await getCollection('news'));
+  const entries = await getCollection('news');
   return entries.map((entry) => ({
     params: { slug: entry.id.replace(/\.md$/, '') },
     props: { entry },
@@ -20,7 +20,7 @@ const { Content } = await render(entry);
 const cover = data.cover
   ? imageProps(data.cover.src, data.cover.alt, { sizes: '100vw', priority: true })
   : null;
-const longDate = data.date.replaceAll('-', '/');
+const stamp = longDate(data.date);
 ---
 
 <Base
@@ -38,7 +38,7 @@ const longDate = data.date.replaceAll('-', '/');
     <div class="wrap">
       <div class="page-head">
         <p class="news-meta">
-          <time datetime={data.date}>{longDate}</time>
+          <time datetime={data.date}>{stamp}</time>
           <span>{data.group}</span>
         </p>
         <h1 id="page-h">{data.title}</h1>

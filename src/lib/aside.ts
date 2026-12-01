@@ -1,22 +1,18 @@
 import { getEntry } from 'astro:content';
 import type { CollectionEntry } from 'astro:content';
 import { getSettings } from './settings';
-import { isPublished } from './cms';
-
-/** 識別碼對應的頁面網址，只給警告訊息用。 */
-const where = (key: string): string => (key === 'notfound' ? '/404' : `/${key}/`);
 
 /**
  * 取一頁的顯示文字與頁尾收束段。
  *
- * 內容在 `src/content/asides/<頁面識別碼>.yml`（後台「頁面文字」）。檔名同時是
- * 頁面識別碼，`title`／`description` 餵給 `<title>` 與 meta description，
+ * 內容在 `src/content/singles/<頁面識別碼>.yml`，與頁面本身的內容放在同一檔。
+ * 檔名同時是頁面識別碼，`title`／`description` 餵給 `<title>` 與 meta description，
  * `heading`／`intro` 是頁面開頭，`head`／`line`／`image` 是頁尾那一段。
  *
  * `action`／`href` 留空時沿著 `settings.cta`，改全站 CTA 不必逐頁改。
  *
- * 標成草稿時建置仍會產生這一頁，但文字退回 `FALLBACK`：頁面不會消失，
- * 只是還不套用新寫的字。開發模式照樣看得到草稿內容。
+ * 只有把文案寫在頁頭與頁尾的 kind 能走這裡：`listing`、`about`、`contact`。
+ * `home`、`schedule`、`legal` 的文案在別的欄位底下，型別會直接擋下來。
  */
 export type Aside = {
   title: string;
@@ -27,7 +23,7 @@ export type Aside = {
   line: string;
   action: string;
   href: string;
-  image: { src: string; alt: string; pos?: string };
+  image?: { src: string; alt: string; pos?: string };
   /** 護持頁的分段文字；其他頁為 undefined。 */
   tiersHeading?: string;
   tiersLead?: string;
@@ -45,10 +41,13 @@ export type Aside = {
   albumsLead?: string;
 };
 
-/** 檔案不小心漏掉時的後備，至少讓頁面建得出來。 */
-type AsideData = Omit<Aside, 'action' | 'href'> & { action?: string; href?: string };
+/** 欄位形狀符合 `Aside` 的 kind；其餘 kind 的資料在別的欄位底下。 */
+type AsideKind = 'listing' | 'about' | 'contact';
+type AsideData = Extract<CollectionEntry<'singles'>['data'], { kind: AsideKind }>;
 
+/** 檔案不小心漏掉時的後備，至少讓頁面建得出來。 */
 const FALLBACK: AsideData = {
+  kind: 'listing',
   title: '雪謙台灣',
   description: '雪謙傳承在高雄的修學中心。',
   heading: '雪謙台灣',
@@ -58,39 +57,67 @@ const FALLBACK: AsideData = {
   image: { src: '/uploads/assembly-hall.jpg', alt: '僧眾坐在佛堂裡誦經' },
 };
 
-export async function getAside(key: string): Promise<Aside> {
+/**
+ * 讀一頁的資料。缺檔或 kind 不符都回 undefined，由呼叫端決定要後備還是拋錯。
+ * `getEntry` 只收執行期字串，這裡是唯一需要把整個 union 收窄的地方。
+ */
+async function loadAside(id: string): Promise<AsideData | undefined> {
+  const entry = await getEntry('singles', id);
+  if (!entry) return undefined;
+  const { data } = entry;
+  if (data.kind === 'home' || data.kind === 'schedule' || data.kind === 'legal') return undefined;
+  return data;
+}
+
+/** 把資料補成 `Aside`：空的 CTA 沿著全站設定，缺的頁尾文字給空字串。 */
+async function shape(base: AsideData): Promise<Aside> {
   const settings = await getSettings();
   const cta = settings.cta ?? { label: '聯絡我們', href: '/contact/' };
-
-  const entry = await getEntry('asides', key);
-  const aside = entry as CollectionEntry<'asides'> | undefined;
-  if (aside && !isPublished(aside)) {
-    console.warn(`[draft] ${aside.id} 還是草稿，${where(key)} 先用後備文字。`);
-  }
-  const base: AsideData = aside && isPublished(aside) ? aside.data : FALLBACK;
+  // 分段文字只有彙整頁（listing）才有，其他 kind 一律 undefined。
+  const extras: Partial<Extract<AsideData, { kind: 'listing' }>> =
+    base.kind === 'listing' ? base : {};
 
   return {
     title: base.title,
     description: base.description,
     heading: base.heading,
     intro: base.intro,
-    head: base.head,
-    line: base.line,
+    head: base.head ?? '',
+    line: base.line ?? '',
     action: base.action ?? cta.label,
     href: base.href ?? cta.href,
     image: base.image,
-    tiersHeading: base.tiersHeading,
-    tiersLead: base.tiersLead,
-    tiersNote: base.tiersNote,
-    useHeading: base.useHeading,
-    useLead: base.useLead,
-    ledgerHeading: base.ledgerHeading,
-    ledgerLead: base.ledgerLead,
-    ledgerPhoto: base.ledgerPhoto,
-    videoHeading: base.videoHeading,
-    videoLead: base.videoLead,
-    videoPhoto: base.videoPhoto,
-    albumsHeading: base.albumsHeading,
-    albumsLead: base.albumsLead,
+    tiersHeading: extras.tiersHeading,
+    tiersLead: extras.tiersLead,
+    tiersNote: extras.tiersNote,
+    useHeading: extras.useHeading,
+    useLead: extras.useLead,
+    ledgerHeading: extras.ledgerHeading,
+    ledgerLead: extras.ledgerLead,
+    ledgerPhoto: extras.ledgerPhoto,
+    videoHeading: extras.videoHeading,
+    videoLead: extras.videoLead,
+    videoPhoto: extras.videoPhoto,
+    albumsHeading: extras.albumsHeading,
+    albumsLead: extras.albumsLead,
   };
+}
+
+/** 只要頁頭與頁尾文字；缺檔時用後備，頁面不會因此掛掉。 */
+export async function getAside(id: string): Promise<Aside> {
+  return shape((await loadAside(id)) ?? FALLBACK);
+}
+
+/**
+ * 連同頁面自己的欄位一起取，缺檔就拋錯，因為呼叫端要用那些欄位排版。
+ *
+ * 參數限於 kind 與檔名相同的頁面，型別才知道回傳的是哪一支：
+ * `const { close, data } = await getAsideWithData('about')`。
+ */
+export async function getAsideWithData<K extends AsideKind>(
+  id: K,
+): Promise<{ close: Aside; data: Extract<AsideData, { kind: K }> }> {
+  const data = await loadAside(id);
+  if (!data) throw new Error(`缺少 src/content/singles/${id}.yml，或它的 kind 不是「${id}」`);
+  return { close: await shape(data), data: data as Extract<AsideData, { kind: K }> };
 }

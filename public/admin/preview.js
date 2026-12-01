@@ -2,83 +2,63 @@
   後台預覽：把欄位排成站上真正的樣子（紙色、藏紅、襯線大標），
   而不是 Decap 預設的英文欄位清單。
 
-  注意：這裡只是「長得像」，不是真的頁面。草稿存在分支上，正式站還沒有，
-  所以真正的網址要等部署。若之後導入每個分支的預覽部署，再把 preview_path 指過去。
+  注意：這裡只是「長得像」，不是真的頁面。要看真的頁面請存檔後重新整理網站
+  （存檔即公開，見 docs/content-management.md）。
 */
 
 const { h, createClass } = window;
 
 CMS.registerPreviewStyle('/admin/preview.css');
 
-const LABELS = {
-  title: '標題',
-  name: '名稱',
-  heading: '標題',
-  head: '頁尾標題',
-  line: '頁尾說明',
-  label: '小字',
-  lead: '導語',
-  intro: '說明',
-  summary: '摘要',
-  description: '描述',
-  blurb: '介紹',
-  body: '內容',
-  note: '補充',
-  notes: '須知',
-  place: '地點',
-  date: '日期',
-  time: '時刻',
-  days: '星期',
-  group: '組別',
-  price: '金額',
-  facts: '一行說明',
-  capacity: '名額',
-  registerUrl: '報名連結',
-  author: '作者',
-  translator: '譯者',
-  section: '部類',
-  edition: '版次',
-  year: '年度',
-  order: '排序',
-  action: '動作文字',
-  cta: '動作',
-  href: '連結',
-  draft: '草稿',
-  kind: '類型',
-  cover: '封面',
-  image: '照片',
-  photo: '照片',
-  photos: '照片',
-  ledgerPhoto: '收支段照片',
-  videoPhoto: '影音段照片',
-  alt: '替代文字',
-  pos: '對焦位置',
-  src: '檔案',
-  media: '照片與影片',
-  videoUrl: '影片網址',
-  videoTitle: '影片標題',
-  source: '來源',
-  split: '支出比例',
-  ledger: '收支段落',
-  people: '指導與常住',
-  rows: '列',
-  paragraphs: '段落',
-  sections: '分段',
-  rooms: '空間',
-  history: '沿革',
-  hero: '第一屏',
-  visit: '來訪',
-  programme: '本週共修與法會',
-  signup: '報名共修',
-  close: '頁尾',
-  value: '值',
-  percent: '百分比',
-  paragraph: '段落',
-  fromDay: '第幾天起',
-  toDay: '第幾天止',
-  videoHeading: '影音段標題',
-  videoLead: '影音段說明',
-};
+/* 欄位名 → 中文標籤：以 config.yml 的 `label:` 為準，改設定就等於改預覽。
+   這裡只放 config 裡沒有、卻會出現在資料裡的鍵（markdown 與共用小物）。 */
+/* config 的 label 讀回來之前的幾毫秒，缺的鍵先顯示鍵名 */
+const FALLBACK_LABELS = {};
+
+let LABELS = { ...FALLBACK_LABELS };
+
+/* 後台自己就載得到 config.yml；讀不到就只印警告，退回鍵名。
+   同一個鍵（例如 label）在不同頁可能是「小字」或「平台」，所以標籤分三層存：
+   這一份檔案 → 這個集合 → 全部，取最接近的一層。 */
+let BY_PAGE = {};
+let BY_COLLECTION = {};
+
+fetch('/admin/config.yml')
+  .then((res) => (res.ok ? res.text() : ''))
+  .then((yaml) => {
+    const global = {};
+    const perCollection = {};
+    const perPage = {};
+    let collection = '';
+    let page = '';
+    const put = (key, label) => {
+      global[key] = label;
+      if (collection) (perCollection[collection] ??= {})[key] = label;
+      if (page) (perPage[page] ??= {})[key] = label;
+    };
+    const lines = yaml.split('\n');
+    for (let i = 0; i < lines.length; i += 1) {
+      const top = lines[i].match(/^ {2}- name: ([\w-]+)$/);
+      if (top) {
+        collection = top[1];
+        page = '';
+      }
+      const file = lines[i].match(/^ {6}- name: ([\w-]+)$/);
+      if (file) page = file[1];
+      const inline = lines[i].match(/\{\s*name:\s*([\w-]+),\s*label:\s*([^,}]+)/);
+      if (inline) {
+        put(inline[1].trim(), inline[2].trim());
+        continue;
+      }
+      const block = lines[i].match(/^\s*-?\s*name:\s*([\w-]+)\s*$/);
+      const label = block && lines[i + 1]?.match(/^\s*label:\s*(.+?)\s*$/);
+      if (label) put(block[1], label[1]);
+    }
+    LABELS = { ...FALLBACK_LABELS, ...global };
+    BY_COLLECTION = perCollection;
+    BY_PAGE = perPage;
+  })
+  .catch(() => console.warn('讀不到 config.yml，預覽沿用鍵名當標籤'));
 
 /* 大標：這幾個鍵當頁面標題 */
 const TITLES = new Set(['title', 'name']);
@@ -86,8 +66,8 @@ const TITLES = new Set(['title', 'name']);
 const LEADS = new Set(['lead', 'summary', 'intro', 'description', 'blurb', 'facts', 'line']);
 /* 正文：一段 markdown，逐段排 */
 const BODIES = new Set(['body', 'paragraph', 'closing']);
-/* 不重複顯示的鍵 */
-const SKIP = new Set(['kind', 'slug', 'pos', 'alt', 'order', 'draft']);
+/* 不重複顯示的鍵（機器用，寫了也看不懂） */
+const SKIP = new Set(['kind', 'slug', 'pos', 'alt', 'order', 'attr', 'key']);
 
 const fmtDate = (iso) => String(iso).replaceAll('-', '/');
 
@@ -128,30 +108,26 @@ function blocks(text) {
 
 function image(src, alt) {
   if (!src) return null;
-  if (/^https?:/.test(src)) return h('img', { src, alt: alt || '' });
   return h('img', { src, alt: alt || '' });
 }
 
 /* 一個欄位的值 → 節點；物件與陣列遞迴 */
-function value(key, val) {
+function value(key, val, labels) {
   if (val == null || val === '') return null;
 
   const plain = val && typeof val.toJS === 'function' ? val.toJS() : val;
 
-  if (key === 'draft') {
-    return val === true ? h('p', { className: 'pv-badge' }, '草稿，尚未發布') : null;
-  }
-  if (key === 'registerUrl' || key === 'href' || /Url$/.test(key)) {
+  if (key === 'registerUrl' || key === 'href' || key === 'url' || /Url$/.test(key)) {
     return h('a', { className: 'pv-link', href: String(val) }, String(val));
   }
 
   if (Array.isArray(plain)) {
-    return h('ul', { className: 'pv-list' }, plain.map((item, i) => h('li', { key: i }, render(item))));
+    return h('ul', { className: 'pv-list' }, plain.map((item, i) => h('li', { key: i }, render(item, labels))));
   }
 
   if (plain && typeof plain === 'object') {
     if (!Object.keys(plain).length) return null;
-    return render(plain);
+    return render(plain, labels);
   }
 
   const text = String(plain);
@@ -172,7 +148,7 @@ function isImage(val) {
 }
 
 /* 一個值或一整個物件 → 節點（物件：先日期時刻、再大標，其餘照欄位順序） */
-function render(input) {
+function render(input, labels = {}) {
   if (!input || typeof input !== 'object') return String(input ?? '');
   const data = typeof input.toJS === 'function' ? input.toJS() : input;
 
@@ -183,10 +159,8 @@ function render(input) {
 
   const kids = [];
 
-  if (data.draft === true) kids.push(h('p', { className: 'pv-badge' }, '草稿，尚未發布'));
-
   for (const key of [...head, ...titles]) {
-    const node = value(key, data[key]);
+    const node = value(key, data[key], labels);
     if (node) kids.push(h('div', { key }, node));
   }
 
@@ -200,7 +174,7 @@ function render(input) {
 
   for (const key of rest) {
     if (SKIP.has(key)) continue;
-    const node = value(key, data[key]);
+    const node = value(key, data[key], labels);
     if (!node) continue;
 
     if (isImage(data[key])) {
@@ -219,8 +193,8 @@ function render(input) {
       h(
         'div',
         { key, className: `pv-field${labelled ? ' pv-field--labelled' : ''}` },
-        bare ? h('h2', { className: 'pv-h2' }, LABELS[key] || key) : null,
-        labelled ? h('p', { className: 'pv-label' }, LABELS[key] || key) : null,
+        bare ? h('h2', { className: 'pv-h2' }, labels[key] || key) : null,
+        labelled ? h('p', { className: 'pv-label' }, labels[key] || key) : null,
         node,
       ),
     );
@@ -234,7 +208,14 @@ const Preview = createClass({
     const body = this.props.entry.getIn(['data', 'body']);
     const flat = data.toJS ? data.toJS() : data;
     if (body != null) flat.body = body;
-    return h('article', { className: 'pv' }, render(flat));
+    const name = this.props.collection?.get?.('name') ?? '';
+    const slug = this.props.entry?.get?.('slug') ?? '';
+    const labels = {
+      ...LABELS,
+      ...(BY_COLLECTION[name] ?? {}),
+      ...(BY_PAGE[slug] ?? {}),
+    };
+    return h('article', { className: 'pv' }, render(flat, labels));
   },
 });
 
@@ -247,7 +228,6 @@ for (const name of [
   'books',
   'albums',
   'pages',
-  'asides',
   'singles',
   'settings',
   /* 檔案集合（單頁）用檔名當鍵，Decap 會以檔名找預覽 */
@@ -262,6 +242,9 @@ for (const name of [
   'terms',
   'privacy',
   'general',
+  'hours',
+  'nav',
+  'social',
 ]) {
   CMS.registerPreviewTemplate(name, Preview);
 }

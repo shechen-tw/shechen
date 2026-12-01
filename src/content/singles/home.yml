@@ -1,8 +1,6 @@
----
 kind: home
 title: 在高雄的藏傳佛教修學中心
 description: 雪謙傳承在高雄的中心，位於三民區建國三路。法會、共修與佛學課程，由雪謙冉江仁波切指導的堪布講授。
-draft: false
 hero:
   lead: 雪謙傳承在台灣的第一個中心 1991 年成立於高雄，如今在建國三路九樓。共修開放報名，堪布定期在此授課。
   cta:
@@ -58,4 +56,3 @@ close:
     src: /uploads/mandala-offering.jpg
     alt: 信眾排成一列，捧著曼達盤向法座獻供
     pos: 50% 45%
----

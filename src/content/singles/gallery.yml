@@ -1,3 +1,4 @@
+kind: listing
 title: 相簿及影音：佛堂、法會與誦經
 description: 中心的活動相簿，依活動分冊：法會、閉關、譯經與日常。
 heading: 相簿及影音
@@ -16,5 +17,3 @@ videoPhoto:
   pos: 50% 45%
 albumsHeading: ''
 albumsLead: 點一冊看當天的全部照片與影片。
-
-draft: false

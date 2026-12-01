@@ -1,5 +1,6 @@
 import { getCollection } from 'astro:content';
-import { byOrder, published } from './cms';
+import { byOrder } from './cms';
+import { longDate, shortDate } from './date';
 import { imageProps } from './img';
 
 /**
@@ -35,20 +36,13 @@ export function youtubeId(url: string): string | null {
   return null;
 }
 
-const shortDate = (iso: string) => {
-  const [, m, d] = iso.split('-');
-  return `${Number(m)}/${d}`;
-};
-
-const longDate = (iso: string) => iso.replaceAll('-', '/');
-
-/** 依 `order` 排出全部已發佈的相簿，含索引卡要用的封面與預告。 */
+/** 依 `order` 排出全部相簿，含索引卡要用的封面與預告。 */
 export async function loadAlbums() {
-  return byOrder(published(await getCollection('albums'))).map((entry) => {
-    const photos = entry.data.media.filter((m) => m.kind === 'photo' && m.photo);
+  return byOrder(await getCollection('albums')).map((entry) => {
+    const photos = entry.data.media.filter((m) => m.kind === 'photo');
     const coverPhoto = entry.data.cover ?? photos[0]?.photo;
     return {
-      slug: entry.id.replace(/\.yml$/, ''),
+      slug: entry.data.slug,
       name: entry.data.name,
       place: entry.data.place,
       date: entry.data.date,
@@ -61,7 +55,7 @@ export async function loadAlbums() {
         : null,
       // 預告照從第二張開始，免得跟封面重複
       preview: photos.slice(1, 1 + PREVIEW).map((m) =>
-        imageProps(m.photo!.src, m.photo!.alt, {
+        imageProps(m.photo.src, m.photo.alt, {
           sizes: '(max-width: 1023px) 25vw, 12vw',
         }),
       ),

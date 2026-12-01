@@ -9,16 +9,10 @@
  * 資料結構不動（singles/about 的 hero、history、people、rooms），只換版型。
  */
 import Base from '../layouts/Base.astro';
-import { getEntry } from 'astro:content';
 import { imageProps } from '../lib/img';
-import { getAside } from '../lib/aside';
-import { warnIfDraft } from '../lib/cms';
+import { getAsideWithData } from '../lib/aside';
 
-const entry = await getEntry('singles', 'about');
-if (!entry || entry.data.kind !== 'about') throw new Error('缺少 src/content/singles/about.md');
-warnIfDraft(entry, '/about/');
-const { data } = entry;
-const close = await getAside('about');
+const { close, data } = await getAsideWithData('about');
 
 // 標題開頭的年份抽出來當大字，其餘留在 h2 裡（無年份就整句當 h2）
 const year = data.history.heading.match(/^\d{4}/)?.[0];

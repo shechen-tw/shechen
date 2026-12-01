@@ -1,13 +1,10 @@
 ---
 import Base from '../../layouts/Base.astro';
-import { getCollection } from 'astro:content';
-import { published } from '../../lib/cms';
 import { loadAlbums, youtubeId } from '../../lib/albums';
 import { imageProps } from '../../lib/img';
 import { getAside } from '../../lib/aside';
 
 export async function getStaticPaths() {
-  published(await getCollection('albums'));
   const albums = await loadAlbums();
   return albums.map((album, i) => ({
     params: { slug: album.slug },
@@ -29,14 +26,14 @@ type Item =
 
 const items: Item[] = [];
 for (const item of album.media) {
-  if (item.kind === 'photo' && item.photo) {
+  if (item.kind === 'photo') {
     items.push({
       kind: 'photo',
       img: imageProps(item.photo.src, item.photo.alt, {
         sizes: '(max-width: 639px) 50vw, 25vw',
       }),
     });
-  } else if (item.kind === 'video' && item.videoUrl) {
+  } else {
     const id = youtubeId(item.videoUrl);
     if (!id) continue;
     items.push({

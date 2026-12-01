@@ -1,0 +1,165 @@
+/* this site’s own additions, kept out of the kit copies so /assets/{system,motion}.css stay byte-identical
+   to the version they came from: page-top / page-body shells, the weekly rows today marker,
+   the visit panel’s socials line, CMS prose, the closing photograph, view transitions. */
+/* ---------------------------------------------------------------- a page head, no hero
+   A listing page (news, gallery, library, contact, support) skips the hero's photograph: the page's
+   own head, a rule under it, the page's lead statement, and its action — as tall as those words are,
+   so the content of the page starts on the same screen. Nothing is parked on the fold: the head ends
+   where its text ends and the next section opens its own air.
+     <section class="section page-top"><div class="wrap">
+       <div class="page-head"><h1>..</h1><p>one line</p></div>
+       <p class="type-moment">..</p><p class="btn-row">..</p></div></section>  then the sections */
+main > :is(section, .section).page-top {
+  height: auto; min-height: 0;
+  padding-top: calc(var(--nav) + var(--s-6));
+  padding-bottom: var(--s-7);
+}
+@media (min-width: 1024px) {
+  main > :is(section, .section).page-top { padding-top: calc(var(--nav) + var(--s-7)); }
+}
+/* the statement and its action follow the head at the section's own rhythm; the address is the one
+   large block on the page, and it keeps the air above it */
+main > :is(section, .section).page-top > :is(.wrap, .container) > .type-moment { margin-block: var(--s-7) var(--s-5); }
+main > :is(section, .section).page-top > :is(.wrap, .container) > .btn-row { margin-top: 0; }
+/* the lead is two rows of running text, not a set display line: its rule sits close and its rows
+   stand apart, so nothing is underlined through the row below it */
+.type-moment--long a {
+  line-height: 1.75;
+}
+html:not([data-motion='off']) .wrap p.type-moment--long a {
+  text-underline-offset: 5px;
+}
+.page-head { display: grid; gap: var(--s-2); padding-bottom: var(--s-5); border-bottom: 1px solid var(--line-strong); }
+.page-head > :is(h1, h2) { font-size: var(--t-h1); }
+.page-head > p { max-width: 34em; font-size: var(--t-small); color: var(--muted); }
+/* a jump from a list to one of its items lands under the fixed header, not behind it */
+main > :is(section, .section)[id] { scroll-margin-top: calc(var(--nav) + var(--s-5)); }
+
+/* an article's body (a news item): the last block of a page, so it ends where its text does. A short
+   piece would otherwise leave a screen of empty ground between the text and the footer. */
+main > :is(section, .section).page-body {
+  height: auto; min-height: 0;
+  padding-top: var(--s-6); padding-bottom: var(--s-9);
+}
+
+/* the same marker on a .rows list (a weekly programme, [data-days] inside a [data-tz] block): today's
+   name is bold and its title takes the dot, the rest of the list stays quiet */
+.rows li.is-today .rows__name { font-weight: 500; }
+.rows li.is-today .rows__title::after { content: ""; display: inline-block; width: 6px; height: 6px; margin-left: var(--s-2); border-radius: 999px; background: var(--accent); vertical-align: 0.2em; }
+.visit__socials { display: flex; align-items: center; gap: var(--s-5); flex-wrap: wrap; min-height: 44px; padding-block: var(--s-3); border-top: 1px solid var(--line); }
+.visit__socials > .t-label { margin: 0; }
+/* the panel's columns stack on a phone: a hairline between them, so the address and its links do not
+   run into the hours as one block, and a little more air above the socials line */
+@media (max-width: 639px) {
+  .visit__cols > .visit__col + .visit__col { border-top: 1px solid var(--line); padding-top: var(--s-5); }
+  .visit__socials { margin-top: var(--s-4); }
+}
+
+/* ---------------------------------------------------------------- cms prose
+   Markdown 只開放段落、清單、連結、粗體、行內程式。其餘（section 順序、class、圖片比例）留在版型。
+   The writing keeps the page's measure and rhythm; headings inside a body are one step under the section's. */
+.prose { max-width: 62ch; }
+.prose > :first-child { margin-top: 0; }
+.prose > * + * { margin-top: var(--s-4); }
+.prose h2 { font-size: var(--t-h3); line-height: 1.2; margin-top: var(--s-7); }
+.prose h3 { font-size: var(--t-card); font-family: var(--font-text); font-weight: 500; line-height: 1.4; margin-top: var(--s-6); }
+.prose :is(ul, ol) { padding-left: 1.4em; }
+.prose li + li { margin-top: var(--s-2); }
+.prose ul { list-style: disc; }
+.prose ol { list-style: decimal; }
+.prose a { text-decoration: underline; text-decoration-color: var(--line-strong); text-underline-offset: 3px; }
+.prose a:hover { text-decoration-color: var(--ink); }
+.prose strong { font-weight: 500; }
+.prose code { font-family: var(--font-mono); font-size: .95em; }
+.prose hr { border: 0; border-top: 1px solid var(--line); margin-block: var(--s-6); }
+.prose blockquote { margin-inline: 0; padding-left: var(--s-4); border-left: 2px solid var(--p-gold); color: var(--muted); }
+
+/* the small print under a row's name (the row helper's <small>) */
+.rows__name small { display: block; margin-top: var(--s-1); font-size: var(--t-small); font-weight: 400; line-height: 1.5; color: var(--muted); }
+
+/* ---------------------------------------------------------------- the programme's two lists
+   The two lists are a sub-grid of the page's own columns (three tracks each, the page's gutter), so
+   every label and row starts on a page line instead of floating inside the left half: the tasks
+   keep the left line and the next line, the words beside them their own. The head's right-hand
+   link takes columns 10–12 and sets flush right, so its box starts on a line too. */
+.programme-lists {
+  grid-template-columns: repeat(6, minmax(0, 1fr));
+  column-gap: var(--gutter);
+}
+.programme-lists > div { grid-column: span 3; }
+.section-head--split > p { text-align: right; }
+@media (min-width: 1024px) {
+  #programme .section-head--split {
+    display: grid;
+    grid-template-columns: repeat(12, minmax(0, 1fr));
+    column-gap: var(--gutter);
+    align-items: end;
+  }
+  #programme .section-head--split > div { grid-column: 1 / span 8; }
+  #programme .section-head--split > p { grid-column: 10 / span 3; }
+}
+
+
+/* ---------------------------------------------------------------- page transitions */
+/* a page change is a cross-document view transition: the page you leave fades and lifts 16px
+   toward the side you came from, the next one arrives 24px from the far side and fades in. The
+   header and the phone's action bar are the same on every page, so they are named and held still
+   instead of sliding with the page. Direction is set in the layout's head (pagereveal); without
+   the Navigation API the type is absent and the plain cross-fade runs. Every rule is opt-in under
+   no-preference, so reduced motion keeps the browser's instant navigation; data-motion="off"
+   (a shot profile) turns the travel off but keeps the pages from blanking. */
+@media screen and (prefers-reduced-motion: no-preference) {
+  @view-transition {
+    navigation: auto;
+  }
+  html:not([data-motion="off"]) .nav { view-transition-name: site-nav; }
+  html:not([data-motion="off"]) .actionbar { view-transition-name: site-actionbar; }
+  ::view-transition-group(site-nav),
+  ::view-transition-group(site-actionbar) {
+    animation-duration: 0s;
+  }
+  /* the root: out toward the old side, in from the new one, opacity and transform only (compositor) */
+  ::view-transition-old(root) {
+    animation: 220ms var(--m-ease) both vt-fade-out;
+  }
+  ::view-transition-new(root) {
+    animation: 320ms var(--m-ease-enter) both vt-fade-in;
+  }
+  html:active-view-transition-type(forward)::view-transition-old(root) {
+    animation-name: vt-out-forward;
+  }
+  html:active-view-transition-type(forward)::view-transition-new(root) {
+    animation-name: vt-in-forward;
+  }
+  html:active-view-transition-type(backward)::view-transition-old(root) {
+    animation-name: vt-out-backward;
+  }
+  html:active-view-transition-type(backward)::view-transition-new(root) {
+    animation-name: vt-in-backward;
+  }
+  /* a jump to a place on another page (about → #programme): the page you asked for is already
+     scrolled to the section, so there is no lateral travel either — the old page lifts away and the
+     new one rides up from below, the way a scroll would look, under the held-still header. Only the
+     snapshot layers move, so the live page is never animated and never flashes. */
+  html:active-view-transition-type(jump)::view-transition-old(root) {
+    animation: 220ms var(--m-ease) both vt-out-up;
+  }
+  html:active-view-transition-type(jump)::view-transition-new(root) {
+    animation: 420ms var(--m-ease-enter) both vt-in-up;
+  }
+}
+/* the default (no type, e.g. no Navigation API): a plain cross-fade, no travel */
+@keyframes vt-fade-out { to { opacity: 0; } }
+@keyframes vt-fade-in { from { opacity: 0; } }
+@keyframes vt-out-backward { to { opacity: 0; transform: translateX(-16px); } }
+@keyframes vt-out-forward { to { opacity: 0; transform: translateX(16px); } }
+@keyframes vt-in-forward { from { opacity: 0; transform: translateX(24px); } }
+@keyframes vt-in-backward { from { opacity: 0; transform: translateX(-24px); } }
+/* a jump reads as a scroll: the page leaves upward, the next one comes up from below */
+@keyframes vt-out-up { to { opacity: 0; transform: translateY(-20px); } }
+@keyframes vt-in-up { from { opacity: 0; transform: translateY(28px); } }
+/* a shot: the pages swap where they stand */
+html[data-motion="off"]::view-transition-old(root),
+html[data-motion="off"]::view-transition-new(root) {
+  animation: none;
+}

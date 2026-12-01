@@ -1,8 +1,6 @@
----
 kind: schedule
 title: 仁波切在台行程
 description: 仁波切在台期間的授課、灌頂與閉關日期。課程在九樓佛堂，閉關需事先報名。
-draft: false
 hero:
   lead: 授課在九樓佛堂，一日閉關在關房。場次依日期由上往下排，閉關要事先報名。
   cta:
@@ -40,4 +38,3 @@ close:
   photo:
     src: /uploads/hall-listening.jpg
     alt: 仁波切坐在法座上，身旁是鸚鵡與花束
----

@@ -2,18 +2,18 @@
 import Base from '../layouts/Base.astro';
 import Rows from '../components/Rows.astro';
 import { getCollection } from 'astro:content';
-import { byOrder, published } from '../lib/cms';
+import { byOrder } from '../lib/cms';
 import { imageProps } from '../lib/img';
 import { getAside } from '../lib/aside';
 
 const close = await getAside('support');
-const tiers = byOrder(published(await getCollection('tiers'))).map((entry) => ({
+const tiers = byOrder(await getCollection('tiers')).map((entry) => ({
   ...entry,
   photo: imageProps(entry.data.image.src, entry.data.image.alt, {
     sizes: '(max-width: 1023px) 100vw, 38vw',
   }),
 }));
-const finance = published(await getCollection('finance')).sort((a, b) =>
+const finance = (await getCollection('finance')).sort((a, b) =>
   b.data.year.localeCompare(a.data.year),
 )[0];
 

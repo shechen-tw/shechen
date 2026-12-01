@@ -1,7 +1,6 @@
 ---
 import Base from '../layouts/Base.astro';
 import { getCollection, render } from 'astro:content';
-import { published, slugOf } from '../lib/cms';
 import { imageProps } from '../lib/img';
 import { getSettings } from '../lib/settings';
 import { RESERVED } from '../lib/routes';
@@ -9,9 +8,9 @@ import { RESERVED } from '../lib/routes';
 // 固定版型的頁面走自己的 .astro，這裡只收「追加頁面」；清單在 lib/routes.ts。
 export async function getStaticPaths() {
   const entries = await getCollection('pages');
-  return published(entries)
-    .filter((entry) => !RESERVED.has(slugOf(entry)))
-    .map((entry) => ({ params: { slug: slugOf(entry) }, props: { entry } }));
+  return entries
+    .filter((entry) => !RESERVED.has(entry.data.slug))
+    .map((entry) => ({ params: { slug: entry.data.slug }, props: { entry } }));
 }
 
 const { entry } = Astro.props;

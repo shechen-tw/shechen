@@ -1,7 +1,17 @@
----
 kind: about
+title: 關於雪謙台灣
+description: 雪謙傳承在台灣的沿革、指導上師與駐中心堪布，以及佛堂、書庫與教室三處空間。
+heading: 關於雪謙台灣
+intro: 中心的沿革、指導上師與九樓的三處空間。
+head: 來佛堂坐一個下午
+line: 週三至週日開放，共修與課程都免費或酌收場地費。
+action: 報名共修
+href: /contact/
+image:
+  src: /uploads/monk-courtyard.jpg
+  alt: 僧人在寺院庭園裡，雙手交疊站著
+  pos: 50% 35%
 
-draft: false
 hero:
   lead: 中心屬於頂果欽哲仁波切的雪謙傳承，由雪謙冉江仁波切指導並認可，駐中心的堪布畢業於尼泊爾的雪謙佛學院。
   cta:
@@ -45,4 +55,3 @@ rooms:
       alt: 紅色經盒裡的銀牌與藏文布面
     - src: /uploads/thangka-offering.jpg
       alt: 紅牆上掛著唐卡，供桌擺著花與果
----
